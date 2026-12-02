@@ -127,7 +127,7 @@ class TimestampsWriterTest {
         timestampsWriter = new TimestampsWriter(build);
         timestampsWriter.write(10000, times);
         List<Integer> writtenTimestampData = writtenTimestampData();
-        assertThat(writtenTimestampData.get(0), is(10000));
+        assertThat(writtenTimestampData.getFirst(), is(10000));
         assertThat(writtenTimestampData.subList(1, writtenTimestampData.size()), everyItem(equalTo(0)));
         assertThat(writtenTimestampData, hasSize(times));
     }
@@ -146,7 +146,7 @@ class TimestampsWriterTest {
         byte[] expectedHash = MessageDigest.getInstance("SHA-1").digest(fileContents);
         List<String> hashLines = Files.readAllLines(timestampsHashFile, StandardCharsets.US_ASCII);
         assertThat(hashLines, hasSize(1));
-        assertThat(hashLines.get(0).trim(), is(bytesToHex(expectedHash).toLowerCase()));
+        assertThat(hashLines.getFirst().trim(), is(bytesToHex(expectedHash).toLowerCase()));
     }
 
     @Test
