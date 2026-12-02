@@ -135,7 +135,7 @@ public class TimestampsActionOutput {
             private int readToStartLine(TimestampsActionQuery query) throws IOException {
                 int linesToSkip = Math.max(query.startLine - 1, 0);
                 if (query.startLine < 0) {
-                    linesToSkip = timestampLogFileLineAccessor.getLineCount() + query.startLine;
+                    linesToSkip = Math.max(timestampLogFileLineAccessor.getLineCount() + query.startLine, 0);
                 }
 
                 for (int line = 0; line < linesToSkip; line++) {
