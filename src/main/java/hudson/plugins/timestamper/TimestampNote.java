@@ -102,9 +102,7 @@ public final class TimestampNote extends ConsoleNote<Object> {
      * @return the time-stamp
      */
     public Timestamp getTimestamp(Object context) {
-        if (elapsedMillis == null && context instanceof Run<?, ?>) {
-            // The elapsed time can be determined by using the build start time
-            Run<?, ?> build = (Run<?, ?>) context;
+        if (elapsedMillis == null && context instanceof Run<?, ?> build) {
             long buildStartTime = build.getStartTimeInMillis();
             return new Timestamp(millisSinceEpoch - buildStartTime, millisSinceEpoch);
         }

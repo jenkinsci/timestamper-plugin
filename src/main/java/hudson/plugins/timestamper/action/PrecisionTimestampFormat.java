@@ -73,8 +73,7 @@ final class PrecisionTimestampFormat implements Function<Timestamp, String> {
     /** {@inheritDoc} */
     @Override
     public boolean equals(Object obj) {
-        if (obj instanceof PrecisionTimestampFormat) {
-            PrecisionTimestampFormat other = (PrecisionTimestampFormat) obj;
+        if (obj instanceof PrecisionTimestampFormat other) {
             return precision == other.precision;
         }
         return false;

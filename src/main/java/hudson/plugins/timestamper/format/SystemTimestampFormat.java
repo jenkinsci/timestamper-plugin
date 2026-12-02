@@ -114,8 +114,7 @@ public final class SystemTimestampFormat extends TimestampFormat {
     /** {@inheritDoc} */
     @Override
     public boolean equals(Object obj) {
-        if (obj instanceof SystemTimestampFormat) {
-            SystemTimestampFormat other = (SystemTimestampFormat) obj;
+        if (obj instanceof SystemTimestampFormat other) {
             return format.equals(other.format) && timeZoneId.equals(other.timeZoneId);
         }
         return false;

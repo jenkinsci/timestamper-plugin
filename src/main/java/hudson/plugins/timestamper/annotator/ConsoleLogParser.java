@@ -141,8 +141,7 @@ class ConsoleLogParser implements Serializable {
         /** {@inheritDoc} */
         @Override
         public boolean equals(Object obj) {
-            if (obj instanceof ConsoleLogParser.Result) {
-                ConsoleLogParser.Result other = (ConsoleLogParser.Result) obj;
+            if (obj instanceof ConsoleLogParser.Result other) {
                 return lineNumber == other.lineNumber && atNewLine == other.atNewLine && endOfFile == other.endOfFile;
             }
             return false;

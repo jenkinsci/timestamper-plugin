@@ -76,8 +76,7 @@ public final class Timestamp {
     /** {@inheritDoc} */
     @Override
     public boolean equals(Object obj) {
-        if (obj instanceof Timestamp) {
-            Timestamp other = (Timestamp) obj;
+        if (obj instanceof Timestamp other) {
             return elapsedMillis == other.elapsedMillis
                     && elapsedMillisKnown == other.elapsedMillisKnown
                     && millisSinceEpoch == other.millisSinceEpoch;

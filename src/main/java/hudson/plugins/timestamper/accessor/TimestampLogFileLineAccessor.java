@@ -142,8 +142,7 @@ public class TimestampLogFileLineAccessor implements Closeable {
 
             try {
                 ConsoleNote<?> consoleNote = ConsoleNote.readFrom(new DataInputStream(inputStream));
-                if (consoleNote instanceof TimestampNote) {
-                    TimestampNote timestampNote = (TimestampNote) consoleNote;
+                if (consoleNote instanceof TimestampNote timestampNote) {
                     Timestamp timestamp = timestampNote.getTimestamp(build);
                     return Optional.of(timestamp);
                 }
