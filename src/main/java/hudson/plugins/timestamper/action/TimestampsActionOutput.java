@@ -117,7 +117,7 @@ public class TimestampsActionOutput {
                 }
                 while (buffer.length() < len) {
                     Optional<String> nextLine = readNextLine(query);
-                    if (!nextLine.isPresent()) {
+                    if (nextLine.isEmpty()) {
                         break;
                     }
                     linesRead++;
@@ -172,7 +172,7 @@ public class TimestampsActionOutput {
                     }
                 }
 
-                if (!timestamp.isPresent() && !logFileLine.isPresent()) {
+                if (timestamp.isEmpty() && logFileLine.isEmpty()) {
                     return Optional.empty();
                 }
                 return Optional.of(result);

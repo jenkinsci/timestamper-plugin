@@ -79,7 +79,7 @@ public class TimestampsReader implements Serializable, Closeable {
     public void skip(int count) throws IOException {
         for (int i = 0; i < count; i++) {
             Optional<Timestamp> timestamp = read();
-            if (!timestamp.isPresent()) {
+            if (timestamp.isEmpty()) {
                 return;
             }
         }
@@ -98,7 +98,7 @@ public class TimestampsReader implements Serializable, Closeable {
         int numberOfTimestampsFromStart = 0;
         while (true) {
             Optional<Timestamp> timestamp = read();
-            if (!timestamp.isPresent()) {
+            if (timestamp.isEmpty()) {
                 return numberOfTimestampsFromStart;
             }
             numberOfTimestampsFromStart++;
