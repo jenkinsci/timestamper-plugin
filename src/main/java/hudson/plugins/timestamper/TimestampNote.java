@@ -31,6 +31,7 @@ import hudson.model.Run;
 import hudson.plugins.timestamper.action.TimestampsAction;
 import hudson.plugins.timestamper.format.TimestampFormat;
 import hudson.plugins.timestamper.format.TimestampFormatProvider;
+import java.io.Serial;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
 /**
@@ -57,6 +58,7 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 public final class TimestampNote extends ConsoleNote<Object> {
 
     /** Serialization UID. */
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /**

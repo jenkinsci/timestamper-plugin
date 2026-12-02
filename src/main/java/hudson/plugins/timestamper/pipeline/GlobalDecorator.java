@@ -32,6 +32,7 @@ import hudson.model.Run;
 import hudson.plugins.timestamper.TimestamperConfig;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.Serial;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneOffset;
@@ -51,6 +52,7 @@ public final class GlobalDecorator extends TaskListenerDecorator {
     // of nanoseconds and uses X instead of Z so the offset shows up as `Z` rather than `+0000`.
     static final DateTimeFormatter UTC_MILLIS = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSX");
 
+    @Serial
     private static final long serialVersionUID = 1;
 
     GlobalDecorator() {}

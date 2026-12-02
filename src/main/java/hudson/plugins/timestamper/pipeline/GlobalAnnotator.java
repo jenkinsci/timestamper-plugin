@@ -35,6 +35,7 @@ import hudson.plugins.timestamper.Timestamp;
 import hudson.plugins.timestamper.format.TimestampFormat;
 import hudson.plugins.timestamper.format.TimestampFormatProvider;
 import java.io.IOException;
+import java.io.Serial;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
@@ -48,6 +49,7 @@ import org.kohsuke.accmod.restrictions.NoExternalUse;
 /** Interprets marks added by {@link GlobalDecorator}. */
 public final class GlobalAnnotator extends ConsoleAnnotator<Object> {
 
+    @Serial
     private static final long serialVersionUID = 1;
 
     private static final Logger LOGGER = Logger.getLogger(GlobalAnnotator.class.getName());

@@ -29,6 +29,7 @@ import hudson.model.Run;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.Serial;
 import java.io.Serializable;
 import java.nio.file.Files;
 import java.util.Collections;
@@ -46,6 +47,7 @@ import org.apache.commons.io.input.CountingInputStream;
  */
 class TimeShiftsReader implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     private final File timeShiftsFile;
