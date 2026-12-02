@@ -61,13 +61,13 @@ public class TimestamperApiTestUtil {
             throws IOException {
         List<String> results = getQueryResults(
                 build,
-                String.format(
-                        "time=%s&timeZone=%s%s%s%s",
-                        pattern,
-                        timezone,
-                        startLine != 0 ? String.format("&startLine=%s", startLine) : "",
-                        endLine != 0 ? String.format("&endLine=%s", endLine) : "",
-                        appendLog ? "&appendLog" : ""));
+                "time=%s&timeZone=%s%s%s%s"
+                        .formatted(
+                                pattern,
+                                timezone,
+                                startLine != 0 ? "&startLine=%s".formatted(startLine) : "",
+                                endLine != 0 ? "&endLine=%s".formatted(endLine) : "",
+                                appendLog ? "&appendLog" : ""));
         int lower;
         if (startLine < 0) {
             lower = Math.max(unstampedLines.size() + startLine + 1, 1);
@@ -96,7 +96,7 @@ public class TimestamperApiTestUtil {
             assertNotNull(ZonedDateTime.parse(timestamp, DateTimeFormatter.ISO_DATE_TIME));
 
             if (appendLog) {
-                assertEquals(String.format("%s  %s", timestamp, unstampedLines.get(i + lower - 1)), results.get(i));
+                assertEquals("%s  %s".formatted(timestamp, unstampedLines.get(i + lower - 1)), results.get(i));
             }
         }
     }
@@ -112,12 +112,12 @@ public class TimestamperApiTestUtil {
             throws IOException {
         List<String> results = getQueryResults(
                 build,
-                String.format(
-                        "elapsed=%s%s%s%s",
-                        pattern,
-                        startLine != 0 ? String.format("&startLine=%s", startLine) : "",
-                        endLine != 0 ? String.format("&endLine=%s", endLine) : "",
-                        appendLog ? "&appendLog" : ""));
+                "elapsed=%s%s%s%s"
+                        .formatted(
+                                pattern,
+                                startLine != 0 ? "&startLine=%s".formatted(startLine) : "",
+                                endLine != 0 ? "&endLine=%s".formatted(endLine) : "",
+                                appendLog ? "&appendLog" : ""));
         int lower;
         if (startLine < 0) {
             lower = unstampedLines.size() + startLine + 1;
@@ -146,16 +146,15 @@ public class TimestamperApiTestUtil {
             assertNotNull(Duration.parse(timestamp));
 
             if (appendLog) {
-                assertEquals(String.format("%s  %s", timestamp, unstampedLines.get(i + lower - 1)), results.get(i));
+                assertEquals("%s  %s".formatted(timestamp, unstampedLines.get(i + lower - 1)), results.get(i));
             }
         }
     }
 
     private static void currentTime(Run<?, ?> build, String pattern, String timezone) throws IOException {
-        List<String> results =
-                getQueryResults(build, String.format("currentTime&time=%s&timeZone=%s", pattern, timezone));
+        List<String> results = getQueryResults(build, "currentTime&time=%s&timeZone=%s".formatted(pattern, timezone));
         assertEquals(1, results.size());
-        assertNotNull(ZonedDateTime.parse(results.get(0), DateTimeFormatter.ISO_DATE_TIME));
+        assertNotNull(ZonedDateTime.parse(results.getFirst(), DateTimeFormatter.ISO_DATE_TIME));
     }
 
     private static List<String> getQueryResults(Run<?, ?> build, String queryString) throws IOException {

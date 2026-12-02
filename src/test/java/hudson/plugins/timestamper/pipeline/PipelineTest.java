@@ -97,7 +97,7 @@ class PipelineTest {
             String prefix = annotatedTimestamps.get(i) + annotatedRawTimestamps.get(i) + ' ';
             assertTrue(
                     annotatedLine.startsWith(prefix),
-                    String.format("annotatedLine: '%s', prefix: '%s'", annotatedLine, prefix));
+                    "annotatedLine: '%s', prefix: '%s'".formatted(annotatedLine, prefix));
 
             /*
              * The annotated console output contains "Terminated" lines which don't appear in the

@@ -55,7 +55,7 @@ final class PrecisionTimestampFormat implements Function<Timestamp, String> {
             return String.valueOf(seconds);
         }
         long millis = timestamp.elapsedMillis % 1000;
-        String fractional = String.format("%03d", millis);
+        String fractional = "%03d".formatted(millis);
         if (precision <= 3) {
             fractional = fractional.substring(0, precision);
         } else {
