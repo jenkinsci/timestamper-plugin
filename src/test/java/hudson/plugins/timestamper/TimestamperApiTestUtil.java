@@ -29,6 +29,9 @@ public class TimestamperApiTestUtil {
         time(build, unstampedLines, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", 24, "UTC", 0, 4, true);
         time(build, unstampedLines, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", 24, "UTC", 0, -3, true);
         time(build, unstampedLines, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", 24, "UTC", 2, 5, true);
+        // counting back further than the log is long starts at the first line
+        time(build, unstampedLines, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", 24, "UTC", -1000, 2, false);
+        time(build, unstampedLines, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", 24, "UTC", -1000, -2, true);
 
         elapsed(build, unstampedLines, "'P'd'DT'H'H'm'M's.S'S'", 14, 0, 0, false);
         elapsed(build, unstampedLines, "'P'd'DT'H'H'm'M's.S'S'", 14, 3, 0, false);
@@ -67,7 +70,7 @@ public class TimestamperApiTestUtil {
                         appendLog ? "&appendLog" : ""));
         int lower;
         if (startLine < 0) {
-            lower = unstampedLines.size() + startLine + 1;
+            lower = Math.max(unstampedLines.size() + startLine + 1, 1);
         } else if (startLine > 0) {
             lower = startLine;
         } else {
