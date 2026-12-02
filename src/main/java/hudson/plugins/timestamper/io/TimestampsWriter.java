@@ -148,7 +148,7 @@ public class TimestampsWriter implements Closeable {
     private void writeDigest(MessageDigest timestampsDigest) throws IOException {
         StringBuilder hash = new StringBuilder();
         for (byte b : timestampsDigest.digest()) {
-            hash.append(String.format("%02x", b));
+            hash.append("%02x".formatted(b));
         }
         hash.append("\n");
         Path digestFile =

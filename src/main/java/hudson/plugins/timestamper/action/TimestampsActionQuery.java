@@ -189,8 +189,7 @@ public final class TimestampsActionQuery {
     /** {@inheritDoc} */
     @Override
     public boolean equals(Object obj) {
-        if (obj instanceof TimestampsActionQuery) {
-            TimestampsActionQuery other = (TimestampsActionQuery) obj;
+        if (obj instanceof TimestampsActionQuery other) {
             return startLine == other.startLine
                     && endLine.equals(other.endLine)
                     && timestampFormats.equals(other.timestampFormats)

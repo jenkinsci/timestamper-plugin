@@ -28,6 +28,7 @@ import hudson.model.Run;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Objects;
 import net.jcip.annotations.Immutable;
@@ -42,6 +43,7 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 @Immutable
 class ConsoleLogParser implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     private final long pos;
@@ -141,8 +143,7 @@ class ConsoleLogParser implements Serializable {
         /** {@inheritDoc} */
         @Override
         public boolean equals(Object obj) {
-            if (obj instanceof ConsoleLogParser.Result) {
-                ConsoleLogParser.Result other = (ConsoleLogParser.Result) obj;
+            if (obj instanceof ConsoleLogParser.Result other) {
                 return lineNumber == other.lineNumber && atNewLine == other.atNewLine && endOfFile == other.endOfFile;
             }
             return false;

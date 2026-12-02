@@ -33,6 +33,7 @@ import hudson.plugins.timestamper.format.TimestampFormat;
 import hudson.plugins.timestamper.format.TimestampFormatProvider;
 import hudson.plugins.timestamper.io.TimestampsReader;
 import java.io.IOException;
+import java.io.Serial;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.logging.Level;
@@ -45,6 +46,7 @@ import java.util.logging.Logger;
  */
 public final class TimestampAnnotator extends ConsoleAnnotator<Run<?, ?>> {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     private static final Logger LOGGER = Logger.getLogger(TimestampAnnotator.class.getName());

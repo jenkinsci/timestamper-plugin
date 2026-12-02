@@ -86,8 +86,7 @@ public final class ElapsedTimestampFormat extends TimestampFormat {
     /** {@inheritDoc} */
     @Override
     public boolean equals(Object obj) {
-        if (obj instanceof ElapsedTimestampFormat) {
-            ElapsedTimestampFormat other = (ElapsedTimestampFormat) obj;
+        if (obj instanceof ElapsedTimestampFormat other) {
             return elapsedTimeFormat.equals(other.elapsedTimeFormat);
         }
         return false;

@@ -33,6 +33,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.ObjectOutputStream;
+import java.io.Serial;
 import java.io.Serializable;
 import java.nio.file.Files;
 import java.util.Optional;
@@ -45,6 +46,7 @@ import org.apache.commons.io.input.CountingInputStream;
  */
 public class TimestampsReader implements Serializable, Closeable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     private final File timestampsFile;
@@ -77,7 +79,7 @@ public class TimestampsReader implements Serializable, Closeable {
     public void skip(int count) throws IOException {
         for (int i = 0; i < count; i++) {
             Optional<Timestamp> timestamp = read();
-            if (!timestamp.isPresent()) {
+            if (timestamp.isEmpty()) {
                 return;
             }
         }
@@ -96,7 +98,7 @@ public class TimestampsReader implements Serializable, Closeable {
         int numberOfTimestampsFromStart = 0;
         while (true) {
             Optional<Timestamp> timestamp = read();
-            if (!timestamp.isPresent()) {
+            if (timestamp.isEmpty()) {
                 return numberOfTimestampsFromStart;
             }
             numberOfTimestampsFromStart++;

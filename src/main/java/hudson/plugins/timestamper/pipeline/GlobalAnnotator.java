@@ -35,6 +35,7 @@ import hudson.plugins.timestamper.Timestamp;
 import hudson.plugins.timestamper.format.TimestampFormat;
 import hudson.plugins.timestamper.format.TimestampFormatProvider;
 import java.io.IOException;
+import java.io.Serial;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
@@ -48,6 +49,7 @@ import org.kohsuke.accmod.restrictions.NoExternalUse;
 /** Interprets marks added by {@link GlobalDecorator}. */
 public final class GlobalAnnotator extends ConsoleAnnotator<Object> {
 
+    @Serial
     private static final long serialVersionUID = 1;
 
     private static final Logger LOGGER = Logger.getLogger(GlobalAnnotator.class.getName());
@@ -55,10 +57,10 @@ public final class GlobalAnnotator extends ConsoleAnnotator<Object> {
     @Override
     public ConsoleAnnotator<Object> annotate(@NonNull Object context, @NonNull MarkupText text) {
         Run<?, ?> build;
-        if (context instanceof Run) {
-            build = (Run<?, ?>) context;
-        } else if (context instanceof FlowNode) {
-            FlowExecutionOwner owner = ((FlowNode) context).getExecution().getOwner();
+        if (context instanceof Run<?, ?> run1) {
+            build = run1;
+        } else if (context instanceof FlowNode node) {
+            FlowExecutionOwner owner = node.getExecution().getOwner();
             if (owner == null) {
                 return null;
             }
@@ -69,8 +71,8 @@ public final class GlobalAnnotator extends ConsoleAnnotator<Object> {
                 LOGGER.log(Level.FINE, null, x);
                 return null;
             }
-            if (executable instanceof Run) {
-                build = (Run<?, ?>) executable;
+            if (executable instanceof Run<?, ?> run) {
+                build = run;
             } else {
                 return null;
             }

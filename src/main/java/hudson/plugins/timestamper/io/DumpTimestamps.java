@@ -27,7 +27,6 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.commons.io.input.CountingInputStream;
@@ -50,7 +49,7 @@ public final class DumpTimestamps {
         if (args.length == 0) {
             throw new IllegalArgumentException("no command-line arguments");
         }
-        Path timestamperDir = Paths.get(args[0]);
+        Path timestamperDir = Path.of(args[0]);
         dump(timestamperDir, "timestamps", 1);
         System.out.println();
         dump(timestamperDir, "timeshifts", 2);
