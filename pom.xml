@@ -28,13 +28,13 @@
   <scm>
     <connection>scm:git:https://github.com/${gitHubRepo}.git</connection>
     <developerConnection>scm:git:git@github.com:${gitHubRepo}.git</developerConnection>
-    <tag>${scmTag}</tag>
+    <tag>timestamper-1.32</tag>
     <url>https://github.com/${gitHubRepo}</url>
   </scm>
 
   <properties>
     <revision>1.32</revision>
-    <changelist>-SNAPSHOT</changelist>
+    <changelist></changelist>
     <!-- https://www.jenkins.io/doc/developer/plugin-development/choosing-jenkins-baseline/ -->
     <jenkins.baseline>2.555</jenkins.baseline>
     <jenkins.version>${jenkins.baseline}.3</jenkins.version>
