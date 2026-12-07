@@ -1,5 +1,7 @@
 package hudson.plugins.timestamper.pipeline;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -143,6 +145,37 @@ class PipelineTest {
             unstampedLines.add(line.substring(27));
         }
         TimestamperApiTestUtil.timestamperApi(build, unstampedLines);
+    }
+
+    @Issue("JENKINS-67266")
+    @Test
+    void elapsedTimeOfALineStampedBeforeTheBuild() throws Exception {
+        TimestamperConfig config = TimestamperConfig.get();
+        config.setAllPipelines(false);
+        config.save();
+
+        // a line from another log that happens to start like the plugin's own time stamps
+        WorkflowJob project = r.createProject(WorkflowJob.class);
+        project.setDefinition(new CpsFlowDefinition("echo '[2000-01-01T00:00:00.000Z] from another log'", true));
+        WorkflowRun build = r.buildAndAssertSuccess(project);
+
+        String text = r.createWebClient()
+                .goTo(build.getUrl() + "timestamps/?elapsed=HH:mm:ss.S&appendLog", "text/plain")
+                .getWebResponse()
+                .getContentAsString();
+        assertThat(text, containsString("00:00:00.000  from another log"));
+
+        // the console, with elapsed time selected
+        JenkinsRule.WebClient webClient = r.createWebClient();
+        webClient
+                .getCookieManager()
+                .addCookie(new org.htmlunit.http.Cookie(
+                        r.getURL().getHost(), "jenkins-timestamper", "elapsed", "/", null, false));
+        String log = webClient
+                .goTo(build.getUrl() + "logText/progressiveHtml", "text/html")
+                .getWebResponse()
+                .getContentAsString();
+        assertThat(log, containsString("<b>00:00:00.000</b>"));
     }
 
     @Test

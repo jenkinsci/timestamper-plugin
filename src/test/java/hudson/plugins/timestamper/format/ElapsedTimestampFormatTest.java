@@ -47,6 +47,12 @@ class ElapsedTimestampFormatTest {
     }
 
     @Test
+    void testApply_beforeBuildStart() {
+        Timestamp timestamp = new Timestamp(-1500, 42000);
+        assertThat(new ElapsedTimestampFormat("ss.S").apply(timestamp), is("00.000"));
+    }
+
+    @Test
     void testApply_withInvalidHtml() {
         String elapsedTimeFormat = "'<b>'HH:mm:ss.S'</b><script>console.log(\"foo\")</script>'";
         Timestamp timestamp = new Timestamp(123, 42000);

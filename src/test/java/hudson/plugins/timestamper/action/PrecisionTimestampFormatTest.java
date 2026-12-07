@@ -88,6 +88,12 @@ class PrecisionTimestampFormatTest {
     }
 
     @Test
+    void testApply_beforeBuildStart() {
+        Timestamp timestamp = new Timestamp(-1500, 42000);
+        assertThat(new PrecisionTimestampFormat(3).apply(timestamp), is("0.000"));
+    }
+
+    @Test
     void testEqualsAndHashCode() {
         EqualsVerifier.forClass(PrecisionTimestampFormat.class).verify();
     }

@@ -46,7 +46,9 @@ public final class ElapsedTimestampFormat extends TimestampFormat {
     @Override
     public String apply(@NonNull Timestamp timestamp) {
         if (timestamp.elapsedMillisKnown) {
-            String result = DurationFormatUtils.formatDuration(timestamp.elapsedMillis, elapsedTimeFormat);
+            // a line can carry a time from before the build started, shown as the start
+            long elapsedMillis = Math.max(timestamp.elapsedMillis, 0);
+            String result = DurationFormatUtils.formatDuration(elapsedMillis, elapsedTimeFormat);
             return TimestampFormatUtils.sanitize(result);
         }
         return "";
