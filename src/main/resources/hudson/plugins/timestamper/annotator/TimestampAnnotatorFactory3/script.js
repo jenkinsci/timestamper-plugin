@@ -54,7 +54,8 @@ function init() {
         setCookie('', mode);
         setCookie('local', 'true');
     }
-    modes[mode].checked = true;
+    var activeMode = mode;
+    modes[activeMode].checked = true;
 
     // Set the click handler.
     for (mode in modes) {
@@ -79,6 +80,48 @@ function init() {
 
     // Disable invalid options depending on the mode.
     options['local'].disabled = !modes['system'].checked;
+
+    initModernToggle(modes[activeMode]);
+}
+
+function initModernToggle(activeRadio) {
+    var modeLabel = document.getElementById('timestamper-current-mode');
+    if (modeLabel && activeRadio && activeRadio.id) {
+        var activeLabel = document.querySelector('label[for="' + activeRadio.id + '"]');
+        if (activeLabel) {
+            modeLabel.textContent = activeLabel.textContent.trim();
+        }
+    }
+
+    var toggle = document.getElementById('timestamper-toggle');
+    var optionsPane = document.getElementById('timestamper-options');
+    if (!toggle || !optionsPane) {
+        return;
+    }
+
+    var expandedStorageKey = 'jenkins-timestamper-expanded';
+    function setExpanded(expanded) {
+        toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        optionsPane.hidden = !expanded;
+    }
+
+    var savedExpanded = false;
+    try {
+        savedExpanded = window.localStorage.getItem(expandedStorageKey) === 'true';
+    } catch (e) {
+        savedExpanded = false;
+    }
+    setExpanded(savedExpanded);
+
+    toggle.addEventListener('click', function() {
+        var nextExpanded = toggle.getAttribute('aria-expanded') !== 'true';
+        setExpanded(nextExpanded);
+        try {
+            window.localStorage.setItem(expandedStorageKey, nextExpanded ? 'true' : 'false');
+        } catch (e) {
+            // Ignore storage errors
+        }
+    });
 }
 
 function onModeClick(modes) {
@@ -143,17 +186,24 @@ function displaySettings() {
         isModernPage = true;
     }
 
-    fetch(rootURL + '/hudson.plugins.timestamper.annotator.TimestampAnnotatorFactory3/usersettings', {
+    var url = rootURL + '/hudson.plugins.timestamper.annotator.TimestampAnnotatorFactory3/usersettings';
+    if (isModernPage) {
+        url += '?modern=true';
+    }
+
+    fetch(url, {
         method: 'post',
         headers: crumb.wrap({}),
     }).then((rsp) => {
         rsp.text().then((responseText) => {
             if (rsp.ok) {
                 if (isModernPage) {
-                    var card = document.createElement('div');
-                    card.className = 'jenkins-card jenkins-!-margin-bottom-3';
-                    card.innerHTML = responseText;
-                    element.insertBefore(card, element.firstChild);
+                    var appBar = element.querySelector('.jenkins-app-bar');
+                    if (appBar) {
+                        appBar.insertAdjacentHTML('afterend', responseText);
+                    } else {
+                        element.insertAdjacentHTML('afterbegin', responseText);
+                    }
                 } else {
                     element.insertAdjacentHTML('beforeend', responseText);
                 }

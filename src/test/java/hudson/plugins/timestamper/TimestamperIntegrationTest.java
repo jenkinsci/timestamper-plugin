@@ -1,17 +1,27 @@
 package hudson.plugins.timestamper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.Functions;
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
+import hudson.model.User;
 import hudson.tasks.BatchFile;
 import hudson.tasks.Shell;
 import java.io.BufferedReader;
 import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import jenkins.model.experimentalflags.UserExperimentalFlagsProperty;
 import org.htmlunit.WebClientUtil;
+import org.htmlunit.html.HtmlButton;
+import org.htmlunit.html.HtmlElement;
+import org.htmlunit.html.HtmlInput;
 import org.htmlunit.html.HtmlPage;
 import org.htmlunit.html.HtmlPreformattedText;
 import org.htmlunit.html.HtmlSpan;
@@ -105,5 +115,57 @@ class TimestamperIntegrationTest {
 
         List<String> unstampedLines = build.getLog(Integer.MAX_VALUE);
         TimestamperApiTestUtil.timestamperApi(build, unstampedLines);
+    }
+
+    @Test
+    void modernBuildPageExpandableOptions(JenkinsRule r) throws Exception {
+        r.jenkins.setSecurityRealm(r.createDummySecurityRealm());
+        User user = User.getOrCreateByIdOrFullName("alice");
+        user.addProperty(new UserExperimentalFlagsProperty(Map.of("new-build-page.flag", "true")));
+
+        FreeStyleProject project = r.createFreeStyleProject();
+        project.getBuildersList().add(Functions.isWindows() ? new BatchFile("echo foo") : new Shell("echo foo"));
+        project.getBuildWrappersList().add(new TimestamperBuildWrapper());
+        FreeStyleBuild build = r.buildAndAssertSuccess(project);
+
+        try (JenkinsRule.WebClient wc = r.createWebClient()) {
+            wc.login("alice");
+            HtmlPage page = wc.getPage(build, "consoleFull");
+            WebClientUtil.waitForJSExec(wc);
+
+            assertNull(page.getElementById("side-panel"));
+            HtmlElement appBar = page.getFirstByXPath(
+                    "//div[contains(@class,'app-build-content')]/div[contains(@class,'jenkins-app-bar')]");
+            assertNotNull(appBar);
+            HtmlElement pane = page.getHtmlElementById("timestamper-pane");
+            assertEquals(pane, appBar.getNextElementSibling());
+
+            HtmlButton toggle = page.getHtmlElementById("timestamper-toggle");
+            HtmlElement options = page.getHtmlElementById("timestamper-options");
+            HtmlElement currentMode = page.getHtmlElementById("timestamper-current-mode");
+
+            assertEquals("false", toggle.getAttribute("aria-expanded"));
+            assertFalse(options.isDisplayed());
+            assertEquals("System clock time", currentMode.getTextContent().trim());
+
+            toggle.click();
+            assertEquals("true", toggle.getAttribute("aria-expanded"));
+            assertTrue(options.isDisplayed());
+
+            HtmlInput elapsedRadio = page.getHtmlElementById("timestamper-elapsedTime");
+            page = elapsedRadio.click();
+            WebClientUtil.waitForJSExec(wc);
+
+            toggle = page.getHtmlElementById("timestamper-toggle");
+            options = page.getHtmlElementById("timestamper-options");
+            currentMode = page.getHtmlElementById("timestamper-current-mode");
+            assertEquals("true", toggle.getAttribute("aria-expanded"));
+            assertTrue(options.isDisplayed());
+            assertEquals("Elapsed time", currentMode.getTextContent().trim());
+
+            toggle.click();
+            assertEquals("false", toggle.getAttribute("aria-expanded"));
+            assertFalse(options.isDisplayed());
+        }
     }
 }

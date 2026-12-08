@@ -28,41 +28,142 @@ THE SOFTWARE.
   <st:contentType value="text/html" />
   
   <l:ajax>
-    <style>
-      #timestamper-pane {
-        position: sticky;
-        top: calc(var(--header-height, 46px) + 0.625rem);
-      }
-      #timestamper-pane .pane-header-title {
-        display: flex;
-        justify-content: space-between;
-      }
-      .timestamper-form-pane {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
+    <j:choose>
+      <j:when test="${request2.getParameter('modern') == 'true'}">
+        <div class="jenkins-card jenkins-!-margin-bottom-3 timestamper-modern-card" id="timestamper-pane">
+          <style>
+            .timestamper-modern-header {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 0.75rem;
+              padding: 0 1rem;
+              min-height: 2.5rem;
+              font-size: var(--font-size-sm);
+            }
+            .timestamper-modern-toggle {
+              display: flex;
+              align-items: center;
+              gap: 0.5rem;
+              flex: 1;
+              min-width: 0;
+              padding: 0.5rem 0;
+              margin: 0;
+              background: transparent;
+              border: none;
+              color: var(--text-color);
+              font: inherit;
+              font-weight: var(--font-bold-weight);
+              cursor: pointer;
+              text-align: left;
+            }
+            .timestamper-modern-toggle:focus-visible {
+              outline: 2px solid var(--focus-input-glow, var(--accent-color));
+              outline-offset: 2px;
+              border-radius: var(--form-input-border-radius);
+            }
+            .timestamper-clock-icon,
+            .timestamper-chevron-icon {
+              width: 1rem;
+              height: 1rem;
+              flex-shrink: 0;
+              color: var(--text-color-secondary);
+            }
+            .timestamper-chevron-icon {
+              transition: transform 0.15s ease;
+            }
+            .timestamper-modern-toggle[aria-expanded="true"] .timestamper-chevron-icon {
+              transform: rotate(180deg);
+            }
+            .timestamper-modern-mode {
+              font-weight: 400;
+              color: var(--text-color-secondary);
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+            .timestamper-modern-mode::before {
+              content: "\2022";
+              margin-right: 0.5rem;
+            }
+            .timestamper-modern-mode:empty {
+              display: none;
+            }
+            .timestamper-plain-text {
+              flex-shrink: 0;
+              font-size: var(--font-size-sm);
+              white-space: nowrap;
+            }
+            .timestamper-modern-body {
+              border-top: var(--jenkins-border);
+              padding: 0.75rem 1rem;
+            }
+            .timestamper-form-pane--modern form {
+              display: flex;
+              flex-direction: row;
+              flex-wrap: wrap;
+              align-items: center;
+              gap: 0.5rem 1.25rem;
+            }
+            .timestamper-form-pane--modern form > div {
+              margin: 0 !important;
+            }
+          </style>
+          <div class="timestamper-modern-header">
+            <button type="button" class="timestamper-modern-toggle" id="timestamper-toggle"
+                    aria-expanded="false" aria-controls="timestamper-options">
+              <l:icon src="symbol-clock" class="timestamper-clock-icon" />
+              <span class="timestamper-modern-title">${%Timestamps}</span>
+              <span class="timestamper-modern-mode" id="timestamper-current-mode"></span>
+              <l:icon src="symbol-chevron-down" class="timestamper-chevron-icon" />
+            </button>
+            <a class="timestamper-plain-text" href="${it.plainTextUrl}">${%View as plain text}</a>
+          </div>
+          <div class="timestamper-modern-body" id="timestamper-options" hidden="hidden">
+            <div class="timestamper-form-pane timestamper-form-pane--modern">
+              <st:include page="settingsForm.jelly"/>
+            </div>
+          </div>
+        </div>
+      </j:when>
+      <j:otherwise>
+        <style>
+          #timestamper-pane {
+            position: sticky;
+            top: calc(var(--header-height, 46px) + 0.625rem);
+          }
+          #timestamper-pane .pane-header-title {
+            display: flex;
+            justify-content: space-between;
+          }
+          .timestamper-form-pane {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
 
-        form {
-          display: contents;
-        }
+            form {
+              display: contents;
+            }
 
-        * {
-          margin-top: 0 !important;
-          margin-bottom: 0 !important;
-          top: 0 !important;
-        }
-      }
-    </style>
+            * {
+              margin-top: 0 !important;
+              margin-bottom: 0 !important;
+              top: 0 !important;
+            }
+          }
+        </style>
 
-    <j:set var="title">
-      <span class="pane-header-title">${%Timestamps}</span>
-      <a class="timestamper-plain-text" href="${it.plainTextUrl}">${%View as plain text}</a>
-    </j:set>
+        <j:set var="title">
+          <span class="pane-header-title">${%Timestamps}</span>
+          <a class="timestamper-plain-text" href="${it.plainTextUrl}">${%View as plain text}</a>
+        </j:set>
 
-    <l:pane width="3" title="${title}" id="timestamper-pane">
-      <div class="timestamper-form-pane jenkins-!-padding-2">
-        <st:include page="settingsForm.jelly"/>
-      </div>
-    </l:pane>
+        <l:pane width="3" title="${title}" id="timestamper-pane">
+          <div class="timestamper-form-pane jenkins-!-padding-2">
+            <st:include page="settingsForm.jelly"/>
+          </div>
+        </l:pane>
+      </j:otherwise>
+    </j:choose>
   </l:ajax>
 </j:jelly>
