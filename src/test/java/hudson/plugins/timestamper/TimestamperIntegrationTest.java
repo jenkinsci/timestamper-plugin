@@ -3,7 +3,6 @@ package hudson.plugins.timestamper;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.Functions;
@@ -118,7 +117,7 @@ class TimestamperIntegrationTest {
     }
 
     @Test
-    void modernBuildPageExpandableOptions(JenkinsRule r) throws Exception {
+    void modernBuildPageOverflowOptions(JenkinsRule r) throws Exception {
         r.jenkins.setSecurityRealm(r.createDummySecurityRealm());
         User user = User.getOrCreateByIdOrFullName("alice");
         user.addProperty(new UserExperimentalFlagsProperty(Map.of("new-build-page.flag", "true")));
@@ -133,39 +132,48 @@ class TimestamperIntegrationTest {
             HtmlPage page = wc.getPage(build, "consoleFull");
             WebClientUtil.waitForJSExec(wc);
 
-            assertNull(page.getElementById("side-panel"));
-            HtmlElement appBar = page.getFirstByXPath(
-                    "//div[contains(@class,'app-build-content')]/div[contains(@class,'jenkins-app-bar')]");
-            assertNotNull(appBar);
-            HtmlElement pane = page.getHtmlElementById("timestamper-pane");
-            assertEquals(pane, appBar.getNextElementSibling());
+            assertEquals(
+                    0,
+                    page.getByXPath("//div[contains(@class,'app-build-content')]//*[@id='timestamper-pane']")
+                            .size());
 
-            HtmlButton toggle = page.getHtmlElementById("timestamper-toggle");
-            HtmlElement options = page.getHtmlElementById("timestamper-options");
-            HtmlElement currentMode = page.getHtmlElementById("timestamper-current-mode");
+            HtmlElement pane = openOverflowAndGetTimestamperPane(page, wc);
+            assertNotNull(pane);
 
-            assertEquals("false", toggle.getAttribute("aria-expanded"));
-            assertFalse(options.isDisplayed());
-            assertEquals("System clock time", currentMode.getTextContent().trim());
-
-            toggle.click();
-            assertEquals("true", toggle.getAttribute("aria-expanded"));
-            assertTrue(options.isDisplayed());
-
+            HtmlInput systemRadio = page.getHtmlElementById("timestamper-systemTime");
+            HtmlInput localCheckbox = page.getHtmlElementById("timestamper-localTime");
             HtmlInput elapsedRadio = page.getHtmlElementById("timestamper-elapsedTime");
+            assertTrue(systemRadio.isChecked());
+            assertTrue(localCheckbox.isChecked());
+            assertFalse(localCheckbox.isDisabled());
+            assertNotNull(pane.getFirstByXPath(".//a[contains(@class,'timestamper-plain-text')]"));
+
             page = elapsedRadio.click();
             WebClientUtil.waitForJSExec(wc);
 
-            toggle = page.getHtmlElementById("timestamper-toggle");
-            options = page.getHtmlElementById("timestamper-options");
-            currentMode = page.getHtmlElementById("timestamper-current-mode");
-            assertEquals("true", toggle.getAttribute("aria-expanded"));
-            assertTrue(options.isDisplayed());
-            assertEquals("Elapsed time", currentMode.getTextContent().trim());
+            pane = openOverflowAndGetTimestamperPane(page, wc);
+            assertNotNull(pane);
+            elapsedRadio = page.getHtmlElementById("timestamper-elapsedTime");
+            localCheckbox = page.getHtmlElementById("timestamper-localTime");
+            assertTrue(elapsedRadio.isChecked());
+            assertTrue(localCheckbox.isDisabled());
 
-            toggle.click();
-            assertEquals("false", toggle.getAttribute("aria-expanded"));
-            assertFalse(options.isDisplayed());
+            // Also verify the overflow dropdown works on the modern build overview page.
+            HtmlPage overviewPage = wc.getPage(build);
+            WebClientUtil.waitForJSExec(wc);
+            assertNotNull(openOverflowAndGetTimestamperPane(overviewPage, wc));
         }
+    }
+
+    private static HtmlElement openOverflowAndGetTimestamperPane(HtmlPage page, JenkinsRule.WebClient wc)
+            throws Exception {
+        HtmlButton overflowButton = page.getFirstByXPath(
+                "//div[contains(@class,'app-build-bar__controls')]//button[@data-dropdown='true']");
+        assertNotNull(overflowButton);
+        overflowButton.mouseOver();
+        overflowButton.click();
+        WebClientUtil.waitForJSExec(wc);
+        return page.getFirstByXPath(
+                "//div[contains(@class,'app-build-overflow')]//div[@id='side-panel']//*[@id='timestamper-pane']");
     }
 }

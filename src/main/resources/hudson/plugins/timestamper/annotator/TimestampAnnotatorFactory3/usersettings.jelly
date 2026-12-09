@@ -29,101 +29,74 @@ THE SOFTWARE.
   
   <l:ajax>
     <j:choose>
-      <j:when test="${request2.getParameter('modern') == 'true'}">
-        <div class="jenkins-card jenkins-!-margin-bottom-3 timestamper-modern-card" id="timestamper-pane">
+      <j:when test="${request2.getParameter('overflow') == 'true'}">
+        <div class="timestamper-overflow-pane" id="timestamper-pane">
           <style>
-            .timestamper-modern-header {
-              display: flex;
-              align-items: center;
-              justify-content: space-between;
-              gap: 0.75rem;
-              padding: 0 1rem;
-              min-height: 2.5rem;
-              font-size: var(--font-size-sm);
+            .timestamper-overflow-pane .jenkins-dropdown__separator {
+              margin: 0.375rem -0.375rem;
             }
-            .timestamper-modern-toggle {
+            .timestamper-overflow-header {
               display: flex;
               align-items: center;
-              gap: 0.5rem;
-              flex: 1;
-              min-width: 0;
-              padding: 0.5rem 0;
-              margin: 0;
-              background: transparent;
-              border: none;
-              color: var(--text-color);
-              font: inherit;
+              gap: 0.625rem;
+              padding: 0.375rem 0.6875rem 0.25rem;
+              font-size: var(--font-size-sm);
               font-weight: var(--font-bold-weight);
-              cursor: pointer;
-              text-align: left;
+              color: var(--text-color);
             }
-            .timestamper-modern-toggle:focus-visible {
-              outline: 2px solid var(--focus-input-glow, var(--accent-color));
-              outline-offset: 2px;
-              border-radius: var(--form-input-border-radius);
-            }
-            .timestamper-clock-icon,
-            .timestamper-chevron-icon {
-              width: 1rem;
-              height: 1rem;
+            .timestamper-overflow-clock {
+              width: 1.25rem;
+              height: 1.25rem;
               flex-shrink: 0;
               color: var(--text-color-secondary);
             }
-            .timestamper-chevron-icon {
-              transition: transform 0.15s ease;
-            }
-            .timestamper-modern-toggle[aria-expanded="true"] .timestamper-chevron-icon {
-              transform: rotate(180deg);
-            }
-            .timestamper-modern-mode {
-              font-weight: 400;
-              color: var(--text-color-secondary);
-              white-space: nowrap;
-              overflow: hidden;
-              text-overflow: ellipsis;
-            }
-            .timestamper-modern-mode::before {
-              content: "\2022";
-              margin-right: 0.5rem;
-            }
-            .timestamper-modern-mode:empty {
-              display: none;
-            }
-            .timestamper-plain-text {
-              flex-shrink: 0;
-              font-size: var(--font-size-sm);
-              white-space: nowrap;
-            }
-            .timestamper-modern-body {
-              border-top: var(--jenkins-border);
-              padding: 0.75rem 1rem;
-            }
-            .timestamper-form-pane--modern form {
+            .timestamper-form-pane--overflow {
               display: flex;
-              flex-direction: row;
-              flex-wrap: wrap;
-              align-items: center;
-              gap: 0.5rem 1.25rem;
+              flex-direction: column;
+              gap: 0.5rem;
+              padding: 0.25rem 0.6875rem 0.5rem;
             }
-            .timestamper-form-pane--modern form > div {
-              margin: 0 !important;
+            .timestamper-form-pane--overflow form {
+              display: contents;
+            }
+            .timestamper-form-pane--overflow form > div {
+              margin-top: 0 !important;
+              margin-bottom: 0 !important;
+            }
+            .timestamper-overflow-pane .timestamper-overflow-link {
+              width: 100%;
+              min-height: 2.375rem;
+              padding: 0.5rem 0.6875rem;
+              gap: 0.625rem;
+              font-size: var(--font-size-sm);
+              border-radius: var(--form-input-border-radius);
+              box-sizing: border-box;
+            }
+            .timestamper-overflow-pane .timestamper-overflow-link .jenkins-dropdown__item__icon {
+              width: 1.25rem;
+              height: 1.25rem;
+              margin-right: 0;
+            }
+            .timestamper-overflow-pane .timestamper-overflow-link .jenkins-dropdown__item__icon svg {
+              width: 1.25rem;
+              height: 1.25rem;
             }
           </style>
-          <div class="timestamper-modern-header">
-            <button type="button" class="timestamper-modern-toggle" id="timestamper-toggle"
-                    aria-expanded="false" aria-controls="timestamper-options">
-              <l:icon src="symbol-clock" class="timestamper-clock-icon" />
-              <span class="timestamper-modern-title">${%Timestamps}</span>
-              <span class="timestamper-modern-mode" id="timestamper-current-mode"></span>
-              <l:icon src="symbol-chevron-down" class="timestamper-chevron-icon" />
-            </button>
-            <a class="timestamper-plain-text" href="${it.plainTextUrl}">${%View as plain text}</a>
+          <hr class="jenkins-dropdown__separator" />
+          <div class="timestamper-overflow-header">
+            <l:icon src="symbol-clock" class="timestamper-overflow-clock" />
+            <span>${%Timestamps}</span>
           </div>
-          <div class="timestamper-modern-body" id="timestamper-options" hidden="hidden">
-            <div class="timestamper-form-pane timestamper-form-pane--modern">
-              <st:include page="settingsForm.jelly"/>
-            </div>
+          <div class="timestamper-form-pane timestamper-form-pane--overflow">
+            <st:include page="settingsForm.jelly"/>
           </div>
+          <hr class="jenkins-dropdown__separator" />
+          <a class="jenkins-dropdown__item timestamper-plain-text timestamper-overflow-link" href="${it.plainTextUrl}">
+            <span class="jenkins-dropdown__item__icon">
+              <l:icon src="symbol-document-text" />
+            </span>
+            <span>${%View as plain text}</span>
+          </a>
         </div>
       </j:when>
       <j:otherwise>
