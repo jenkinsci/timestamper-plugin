@@ -180,7 +180,9 @@ public class TimestampsActionOutput {
 
             @Override
             public void close() throws IOException {
-                timestampLogFileLineAccessor.close();
+                if (timestampLogFileLineAccessor != null) {
+                    timestampLogFileLineAccessor.close();
+                }
             }
         };
 
