@@ -135,6 +135,9 @@ function displaySettings() {
     var isModernPage = null != element && element.id === 'console-side-panel';
 
     if (null == element) {
+        if (document.querySelector('.app-console-output-widget')) {
+            return;
+        }
         // Modern build page without side-panel (Issue #546)
         element = document.querySelector('.app-build-content') || document.getElementById('main-panel');
         if (null == element) {
