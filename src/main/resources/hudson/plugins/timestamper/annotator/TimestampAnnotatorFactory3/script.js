@@ -132,7 +132,6 @@ function getCookie(suffix) {
 
 function displaySettings() {
     var element = document.getElementById('console-side-panel') || document.getElementById('side-panel');
-    var isModernPage = false;
 
     if (null == element) {
         if (document.querySelector('.app-console-output-widget')) {
@@ -143,7 +142,6 @@ function displaySettings() {
         if (null == element) {
             return;
         }
-        isModernPage = true;
     }
 
     fetch(rootURL + '/hudson.plugins.timestamper.annotator.TimestampAnnotatorFactory3/usersettings', {
@@ -152,14 +150,7 @@ function displaySettings() {
     }).then((rsp) => {
         rsp.text().then((responseText) => {
             if (rsp.ok) {
-                if (isModernPage) {
-                    var card = document.createElement('div');
-                    card.className = 'jenkins-card jenkins-!-margin-bottom-3';
-                    card.innerHTML = responseText;
-                    element.insertBefore(card, element.firstChild);
-                } else {
-                    element.insertAdjacentHTML('beforeend', responseText);
-                }
+                element.insertAdjacentHTML('beforeend', responseText);
                 init();
             }
         });

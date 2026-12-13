@@ -33,6 +33,9 @@ THE SOFTWARE.
         position: sticky;
         top: calc(var(--header-height, 46px) + 0.625rem);
       }
+      #console-side-panel #timestamper-pane .collapse {
+        display: none;
+      }
       #timestamper-pane .pane-header-title {
         display: flex;
         justify-content: space-between;
