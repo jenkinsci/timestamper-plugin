@@ -131,8 +131,8 @@ function getCookie(suffix) {
 }
 
 function displaySettings() {
-    var element = document.getElementById('side-panel');
-    var isModernPage = false;
+    var element = document.getElementById('console-side-panel') || document.getElementById('side-panel');
+    var isModernPage = null != element && element.id === 'console-side-panel';
 
     if (null == element) {
         // Modern build page without side-panel (Issue #546)
