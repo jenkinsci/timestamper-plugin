@@ -81,7 +81,7 @@ class ConsoleLogParser implements Serializable {
                 return parseFromStart(inputStream, posFromStart);
             } else {
                 ByteStreams.skipFully(inputStream, logLength + pos - 1);
-                return parseFromFinish(new BoundedInputStream(inputStream, -pos));
+                return parseFromFinish(new BoundedInputStream(inputStream, -pos + 1));
             }
         }
     }
@@ -110,10 +110,15 @@ class ConsoleLogParser implements Serializable {
         int value = inputStream.read();
         result.atNewLine = isNewLine(value);
 
+        int lastByte = -1;
         while ((value = inputStream.read()) != -1) {
+            lastByte = value;
             if (isNewLine(value)) {
                 result.lineNumber--;
             }
+        }
+        if (lastByte != -1 && !isNewLine(lastByte)) {
+            result.lineNumber--;
         }
 
         return result;

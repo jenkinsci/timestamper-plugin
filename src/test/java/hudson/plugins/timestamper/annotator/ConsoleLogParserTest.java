@@ -162,7 +162,7 @@ class ConsoleLogParserTest {
         when(build.isBuilding()).thenReturn(isBuilding);
 
         ConsoleLogParser.Result result = new ConsoleLogParser.Result();
-        result.lineNumber = -4;
+        result.lineNumber = -5;
         assertThat(seek(serialize, 1 - logLength), is(result));
     }
 
@@ -185,9 +185,37 @@ class ConsoleLogParserTest {
         when(build.isBuilding()).thenReturn(isBuilding);
 
         ConsoleLogParser.Result result = new ConsoleLogParser.Result();
-        result.lineNumber = -3;
+        result.lineNumber = -4;
         result.atNewLine = true;
         assertThat(seek(serialize, 2 - logLength), is(result));
+    }
+
+    @ParameterizedTest(name = "serialize={0},isBuilding={1}")
+    @MethodSource("data")
+    void testSeekLastByteNegative_notBuilding(boolean serialize, boolean isBuilding) throws Exception {
+        assumeFalse(isBuilding);
+        when(build.isBuilding()).thenReturn(isBuilding);
+
+        ConsoleLogParser.Result result = new ConsoleLogParser.Result();
+        result.lineNumber = -1;
+        assertThat(seek(serialize, -1), is(result));
+    }
+
+    @ParameterizedTest(name = "serialize={0},isBuilding={1}")
+    @MethodSource("data")
+    void testSeekLastLineWithoutTrailingNewline_notBuilding(boolean serialize, boolean isBuilding) throws Exception {
+        assumeFalse(isBuilding);
+        when(build.isBuilding()).thenReturn(isBuilding);
+        byte[] consoleLog = new byte[] {0x61, NEWLINE, 0x62};
+        when(build.getLogInputStream()).thenReturn(new ByteArrayInputStream(consoleLog));
+        AnnotatedLargeText<?> logText = mock(AnnotatedLargeText.class);
+        when(logText.length()).thenReturn((long) consoleLog.length);
+        when(build.getLogText()).thenReturn(logText);
+
+        ConsoleLogParser.Result result = new ConsoleLogParser.Result();
+        result.lineNumber = -1;
+        result.atNewLine = true;
+        assertThat(seek(serialize, -1), is(result));
     }
 
     @ParameterizedTest(name = "serialize={0},isBuilding={1}")
