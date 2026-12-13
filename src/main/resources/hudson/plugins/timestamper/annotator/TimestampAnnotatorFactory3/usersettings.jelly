@@ -33,9 +33,6 @@ THE SOFTWARE.
         position: sticky;
         top: calc(var(--header-height, 46px) + 0.625rem);
       }
-      #console-side-panel #timestamper-pane .collapse {
-        display: none;
-      }
       #timestamper-pane .pane-header-title {
         display: flex;
         justify-content: space-between;
@@ -57,15 +54,32 @@ THE SOFTWARE.
       }
     </style>
 
-    <j:set var="title">
-      <span class="pane-header-title">${%Timestamps}</span>
-      <a class="timestamper-plain-text" href="${it.plainTextUrl}">${%View as plain text}</a>
-    </j:set>
+    <l:userExperimentalFlag var="newBuildPage" flagClassName="jenkins.model.experimentalflags.NewBuildPageUserExperimentalFlag" />
 
-    <l:pane width="3" title="${title}" id="timestamper-pane">
-      <div class="timestamper-form-pane jenkins-!-padding-2">
-        <st:include page="settingsForm.jelly"/>
-      </div>
-    </l:pane>
+    <j:choose>
+      <j:when test="${newBuildPage}">
+        <j:set var="controls">
+          <a class="timestamper-plain-text" href="${it.plainTextUrl}">${%View as plain text}</a>
+        </j:set>
+
+        <l:card title="${%Timestamps}" controls="${controls}">
+          <div class="timestamper-form-pane">
+            <st:include page="settingsForm.jelly"/>
+          </div>
+        </l:card>
+      </j:when>
+      <j:otherwise>
+        <j:set var="title">
+          <span class="pane-header-title">${%Timestamps}</span>
+          <a class="timestamper-plain-text" href="${it.plainTextUrl}">${%View as plain text}</a>
+        </j:set>
+
+        <l:pane width="3" title="${title}" id="timestamper-pane">
+          <div class="timestamper-form-pane jenkins-!-padding-2">
+            <st:include page="settingsForm.jelly"/>
+          </div>
+        </l:pane>
+      </j:otherwise>
+    </j:choose>
   </l:ajax>
 </j:jelly>
