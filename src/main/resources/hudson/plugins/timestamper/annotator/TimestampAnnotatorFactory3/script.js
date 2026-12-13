@@ -132,7 +132,7 @@ function getCookie(suffix) {
 
 function displaySettings() {
     var element = document.getElementById('console-side-panel') || document.getElementById('side-panel');
-    var isModernPage = null != element && element.id === 'console-side-panel';
+    var isModernPage = false;
 
     if (null == element) {
         if (document.querySelector('.app-console-output-widget')) {
