@@ -133,15 +133,8 @@ function getCookie(suffix) {
 function displaySettings() {
     var element = document.getElementById('console-side-panel') || document.getElementById('side-panel');
 
-    if (null == element) {
-        if (document.querySelector('.app-console-output-widget')) {
-            return;
-        }
-        // Modern build page without side-panel (Issue #546)
-        element = document.querySelector('.app-build-content') || document.getElementById('main-panel');
-        if (null == element) {
-            return;
-        }
+    if (element == null) {
+        return;
     }
 
     fetch(rootURL + '/hudson.plugins.timestamper.annotator.TimestampAnnotatorFactory3/usersettings', {
