@@ -11,7 +11,7 @@
   </parent>
 
   <artifactId>timestamper</artifactId>
-  <version>${revision}${changelist}</version>
+  <version>${changelist}</version>
   <packaging>hpi</packaging>
 
   <name>Timestamper</name>
@@ -33,8 +33,7 @@
   </scm>
 
   <properties>
-    <revision>1.33</revision>
-    <changelist>-SNAPSHOT</changelist>
+    <changelist>999999-SNAPSHOT</changelist>
     <!-- https://www.jenkins.io/doc/developer/plugin-development/choosing-jenkins-baseline/ -->
     <jenkins.baseline>2.555</jenkins.baseline>
     <jenkins.version>${jenkins.baseline}.3</jenkins.version>
@@ -53,7 +52,7 @@
       <dependency>
         <groupId>io.jenkins.tools.bom</groupId>
         <artifactId>bom-${jenkins.baseline}.x</artifactId>
-        <version>7436.v02974117228b_</version>
+        <version>7499.v83b_a_de8d2a_25</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
