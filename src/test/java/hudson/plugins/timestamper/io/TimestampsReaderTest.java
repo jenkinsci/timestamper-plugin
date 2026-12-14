@@ -45,6 +45,7 @@ import java.util.Optional;
 import org.apache.commons.lang3.SerializationUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -140,6 +141,15 @@ class TimestampsReaderTest {
         writeTimestamps(Arrays.asList(1, 1, 1, 1, 20));
         writeTimeShifts(Arrays.asList(0, 10, 2, -10, 3, -10));
         assertThat(readTimestamps(serialize), is(Arrays.asList(t(1, 10), t(2, 11), t(3, -10), t(4, -10), t(24, 10))));
+    }
+
+    @Test
+    void testReadOriginalAfterSerialization() throws Exception {
+        writeTimestamps(Arrays.asList(1, 1, 1));
+        assertThat(timestampsReader.read(), is(Optional.of(t(1, 1))));
+        SerializationUtils.serialize(timestampsReader);
+        assertThat(timestampsReader.read(), is(Optional.of(t(2, 2))));
+        assertThat(timestampsReader.read(), is(Optional.of(t(3, 3))));
     }
 
     private void writeTimestamps(List<Integer> timestampData) throws Exception {
