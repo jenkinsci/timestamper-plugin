@@ -157,12 +157,6 @@ public class TimestampsReader implements Serializable, Closeable {
 
     private void writeObject(ObjectOutputStream out) throws IOException {
         out.defaultWriteObject();
-        try {
-            if (inputStream != null) {
-                inputStream.close();
-            }
-        } catch (IOException e) {
-            // ignore
-        }
+        close();
     }
 }
