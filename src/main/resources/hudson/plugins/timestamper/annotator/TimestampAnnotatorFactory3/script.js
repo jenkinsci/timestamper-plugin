@@ -130,6 +130,11 @@ function getCookie(suffix) {
     return null;
 }
 
+function getTimeZone() {
+    // For example 'Europe/London', or undefined if the browser does not provide it.
+    return window.Intl && Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 function displaySettings() {
     var element = document.getElementById('console-side-panel') || document.getElementById('side-panel');
 
@@ -179,10 +184,23 @@ document.cookie = 'jenkins-timestamper-local=' + attributes;
 document.cookie = 'jenkins-timestamper-offset=' + attributes;
 
 // Make browser time zone available to the server
+var reload = false;
 var offset = getCookie('offset');
 var newOffset = (new Date().getTimezoneOffset() * 60 * 1000).toString();
 if (newOffset !== offset) {
     setCookie('offset', newOffset);
+    reload = true;
+}
+// The offset is the current one, so the server also needs the time zone ID to apply daylight saving time rules.
+var newTimeZone = getTimeZone();
+if (newTimeZone && newTimeZone !== getCookie('timezone')) {
+    setCookie('timezone', newTimeZone);
+    // Do not reload if the cookie was not stored, otherwise the page would keep reloading.
+    if (getCookie('timezone') === newTimeZone) {
+        reload = true;
+    }
+}
+if (reload) {
     document.location.reload();
 }
 

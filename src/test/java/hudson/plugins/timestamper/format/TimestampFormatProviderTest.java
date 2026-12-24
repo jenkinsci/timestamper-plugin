@@ -76,6 +76,28 @@ class TimestampFormatProviderTest {
                     request("jenkins-timestamper-local=true", "jenkins-timestamper-offset=-" + ONE_HOUR),
                     system("GMT+1")
                 },
+                // local (system with browser time zone ID)
+                new Object[] {
+                    request(
+                            "jenkins-timestamper-local=true",
+                            "jenkins-timestamper-offset=0",
+                            "jenkins-timestamper-timezone=Europe/London"),
+                    system("Europe/London")
+                },
+                new Object[] {
+                    request(
+                            "jenkins-timestamper-local=true",
+                            "jenkins-timestamper-offset=-" + ONE_HOUR,
+                            "jenkins-timestamper-timezone=Bad/Zone"),
+                    system("GMT+1")
+                },
+                new Object[] {
+                    request(
+                            "jenkins-timestamper-local=false",
+                            "jenkins-timestamper-offset=0",
+                            "jenkins-timestamper-timezone=Europe/London"),
+                    system()
+                },
                 // elapsed
                 new Object[] {request("jenkins-timestamper=elapsed"), elapsed()},
                 // none
