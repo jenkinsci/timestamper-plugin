@@ -25,8 +25,10 @@ package hudson.plugins.timestamper.format;
 
 import hudson.plugins.timestamper.TimestamperConfig;
 import jakarta.servlet.http.Cookie;
+import java.time.ZoneId;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 import org.kohsuke.stapler.Stapler;
 import org.kohsuke.stapler.StaplerRequest2;
@@ -37,6 +39,9 @@ import org.kohsuke.stapler.StaplerRequest2;
  * @author Steven G. Brown
  */
 public class TimestampFormatProvider {
+
+    /** Cached because {@link ZoneId#getAvailableZoneIds()} copies the whole set on each call. */
+    private static final Set<String> TIME_ZONE_IDS = ZoneId.getAvailableZoneIds();
 
     private static Supplier<TimestampFormat> SUPPLIER = () -> {
         TimestamperConfig config = TimestamperConfig.get();
@@ -63,6 +68,7 @@ public class TimestampFormatProvider {
         String mode = null;
         Boolean local = null;
         String offset = null;
+        String timeZone = null;
 
         Cookie[] cookies = request.getCookies();
         if (cookies != null) {
@@ -78,6 +84,10 @@ public class TimestampFormatProvider {
                 if (offset == null && "jenkins-timestamper-offset".equals(cookie.getName())) {
                     offset = cookie.getValue();
                 }
+
+                if (timeZone == null && "jenkins-timestamper-timezone".equals(cookie.getName())) {
+                    timeZone = cookie.getValue();
+                }
             }
         }
 
@@ -89,11 +99,16 @@ public class TimestampFormatProvider {
             // "system", no mode cookie, or unrecognised mode cookie
             Optional<String> timeZoneId = Optional.empty();
             if (local != null && local) {
-                try {
-                    String localTimeZoneId = convertOffsetToTimeZoneId(offset);
-                    timeZoneId = Optional.of(localTimeZoneId);
-                } catch (NumberFormatException e) {
-                    return EmptyTimestampFormat.INSTANCE;
+                if (timeZone != null && TIME_ZONE_IDS.contains(timeZone)) {
+                    timeZoneId = Optional.of(timeZone);
+                } else {
+                    // The offset is only correct for builds on the same side of a daylight saving time change.
+                    try {
+                        String localTimeZoneId = convertOffsetToTimeZoneId(offset);
+                        timeZoneId = Optional.of(localTimeZoneId);
+                    } catch (NumberFormatException e) {
+                        return EmptyTimestampFormat.INSTANCE;
+                    }
                 }
             }
             return new SystemTimestampFormat(systemTimeFormat, timeZoneId, locale);

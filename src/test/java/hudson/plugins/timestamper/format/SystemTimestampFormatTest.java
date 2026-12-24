@@ -28,6 +28,7 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import hudson.plugins.timestamper.Timestamp;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.TimeZone;
@@ -100,6 +101,28 @@ class SystemTimestampFormatTest {
         assertThat(
                 new SystemTimestampFormat(systemTimeFormat, Optional.of("GMT+3"), Locale.ENGLISH).apply(timestamp),
                 is("03:00:42"));
+    }
+
+    @Test
+    void testApply_withProvidedTimeZoneInDaylightSavingTime() {
+        String systemTimeFormat = "HH:mm:ss";
+        Timestamp timestamp =
+                new Timestamp(123, Instant.parse("2023-07-07T15:30:06Z").toEpochMilli());
+        assertThat(
+                new SystemTimestampFormat(systemTimeFormat, Optional.of("Europe/London"), Locale.ENGLISH)
+                        .apply(timestamp),
+                is("16:30:06"));
+    }
+
+    @Test
+    void testApply_withProvidedTimeZoneInStandardTime() {
+        String systemTimeFormat = "HH:mm:ss";
+        Timestamp timestamp =
+                new Timestamp(123, Instant.parse("2024-01-02T15:30:06Z").toEpochMilli());
+        assertThat(
+                new SystemTimestampFormat(systemTimeFormat, Optional.of("Europe/London"), Locale.ENGLISH)
+                        .apply(timestamp),
+                is("15:30:06"));
     }
 
     @Test
