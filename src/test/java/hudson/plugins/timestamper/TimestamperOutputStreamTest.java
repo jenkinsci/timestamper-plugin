@@ -48,6 +48,7 @@ import org.junit.jupiter.api.Test;
 class TimestamperOutputStreamTest {
 
     private static final char NEWLINE = 0x0A;
+    private static final char CARRIAGE_RETURN = 0x0D;
 
     private OutputStream delegate;
 
@@ -184,5 +185,30 @@ class TimestamperOutputStreamTest {
         doThrow(new IOException()).when(writer).close();
         timestamperOutputStream.close();
         verify(writer, never()).writeDigest();
+    }
+
+    @Test
+    void testWriteLoneCarriageReturns() throws Exception {
+        byte[] crData = new byte[] {'a', (byte) CARRIAGE_RETURN, 'b', (byte) CARRIAGE_RETURN, 'c', (byte) NEWLINE};
+        timestamperOutputStream.write(crData);
+        verify(writer).write(anyLong(), eq(3));
+    }
+
+    @Test
+    void testWriteCrLfCountsSingleLineAcrossCalls() throws Exception {
+        timestamperOutputStream.write('a');
+        timestamperOutputStream.write(CARRIAGE_RETURN);
+        timestamperOutputStream.write(NEWLINE);
+        timestamperOutputStream.write('b');
+        timestamperOutputStream.write(CARRIAGE_RETURN);
+        timestamperOutputStream.write(NEWLINE);
+        verify(writer, times(2)).write(anyLong(), eq(1));
+    }
+
+    @Test
+    void testWriteConsecutiveCarriageReturns() throws Exception {
+        byte[] crData = new byte[] {'a', (byte) CARRIAGE_RETURN, (byte) CARRIAGE_RETURN, 'b', (byte) NEWLINE};
+        timestamperOutputStream.write(crData);
+        verify(writer).write(anyLong(), eq(3));
     }
 }

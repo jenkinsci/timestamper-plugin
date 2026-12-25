@@ -88,16 +88,30 @@ class ConsoleLogParser implements Serializable {
 
     private ConsoleLogParser.Result parseFromStart(InputStream inputStream, long posFromStart) throws IOException {
         ConsoleLogParser.Result result = new ConsoleLogParser.Result();
+        boolean sawCR = false;
 
         for (long i = 0; i < posFromStart; i++) {
             int value = inputStream.read();
+            if (sawCR && !isNewLine(value)) {
+                result.lineNumber++;
+                result.atNewLine = true;
+            }
             if (value == -1) {
                 result.endOfFile = true;
+                sawCR = false;
                 break;
             }
+            sawCR = isCarriageReturn(value);
             result.atNewLine = isNewLine(value);
             if (result.atNewLine) {
                 result.lineNumber++;
+            }
+        }
+        if (!result.endOfFile && sawCR) {
+            int nextValue = inputStream.read();
+            if (!isNewLine(nextValue)) {
+                result.lineNumber++;
+                result.atNewLine = true;
             }
         }
 
@@ -107,17 +121,31 @@ class ConsoleLogParser implements Serializable {
     private ConsoleLogParser.Result parseFromFinish(InputStream inputStream) throws IOException {
         ConsoleLogParser.Result result = new ConsoleLogParser.Result();
 
+        int prevByte = inputStream.read();
         int value = inputStream.read();
-        result.atNewLine = isNewLine(value);
+        if (prevByte == -1 || value == -1) {
+            result.atNewLine = isNewLine(prevByte) || isCarriageReturn(prevByte);
+            return result;
+        }
+        result.atNewLine = isNewLine(prevByte) || (isCarriageReturn(prevByte) && !isNewLine(value));
 
-        int lastByte = -1;
-        while ((value = inputStream.read()) != -1) {
+        boolean sawCR = false;
+        int lastByte;
+        do {
             lastByte = value;
+            if (sawCR && !isNewLine(value)) {
+                result.lineNumber--;
+                sawCR = false;
+            }
             if (isNewLine(value)) {
                 result.lineNumber--;
+                sawCR = false;
+            } else if (isCarriageReturn(value)) {
+                sawCR = true;
             }
-        }
-        if (lastByte != -1 && !isNewLine(lastByte)) {
+        } while ((value = inputStream.read()) != -1);
+
+        if (sawCR || !isNewLine(lastByte)) {
             result.lineNumber--;
         }
 
@@ -126,6 +154,10 @@ class ConsoleLogParser implements Serializable {
 
     private boolean isNewLine(int character) {
         return character == 0x0A;
+    }
+
+    private boolean isCarriageReturn(int character) {
+        return character == 0x0D;
     }
 
     static final class Result {

@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Scanner;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import org.apache.commons.io.input.CountingInputStream;
 import org.kohsuke.accmod.Restricted;
 import org.kohsuke.accmod.restrictions.NoExternalUse;
@@ -29,6 +30,8 @@ import org.kohsuke.accmod.restrictions.NoExternalUse;
  */
 @Restricted(NoExternalUse.class)
 public class TimestampLogFileLineAccessor implements Closeable {
+
+    private static final Pattern LINE_DELIMITER = Pattern.compile("\\r\\n|[\\r\\n]");
 
     /** The build whose timestamps and log file lines we are accessing. */
     private final Run<?, ?> build;
@@ -58,11 +61,11 @@ public class TimestampLogFileLineAccessor implements Closeable {
 
     public TimestampLogFileLineAccessor(Run<?, ?> build) throws IOException {
         this.build = Objects.requireNonNull(build);
-        this.logFileReader = new Scanner(build.getLogReader()).useDelimiter("\n");
+        this.logFileReader = new Scanner(build.getLogReader()).useDelimiter(LINE_DELIMITER);
         this.timestampsReader = new TimestampsReader(build);
         this.lineCount = Suppliers.memoize(() -> {
             int lineCount = 0;
-            try (Scanner lineCountReader = new Scanner(build.getLogReader()).useDelimiter("\n")) {
+            try (Scanner lineCountReader = new Scanner(build.getLogReader()).useDelimiter(LINE_DELIMITER)) {
                 while (lineCountReader.hasNext()) {
                     lineCountReader.next();
                     lineCount++;
