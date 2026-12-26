@@ -58,6 +58,9 @@ final class TimestamperOutputStream extends OutputStream {
     /** Set to {@code true} when an error occurs while writing the time-stamps. */
     private boolean writeError;
 
+    /** Whether the line-endings marker has been persisted for the associated timestamps writer. */
+    private boolean lineEndingsWritten;
+
     /**
      * Create a new {@link TimestamperOutputStream}.
      *
@@ -106,6 +109,10 @@ final class TimestamperOutputStream extends OutputStream {
         if (lineStartCount > 0 && !writeError) {
             long currentTimeMillis = System.currentTimeMillis();
             try {
+                if (!lineEndingsWritten) {
+                    timestampsWriter.writeLineEndings();
+                    lineEndingsWritten = true;
+                }
                 timestampsWriter.write(currentTimeMillis, lineStartCount);
             } catch (IOException ex) {
                 writeError = true;

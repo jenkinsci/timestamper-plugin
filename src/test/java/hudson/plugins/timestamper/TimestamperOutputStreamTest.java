@@ -211,4 +211,26 @@ class TimestamperOutputStreamTest {
         timestamperOutputStream.write(crData);
         verify(writer).write(anyLong(), eq(3));
     }
+
+    @Test
+    void testWriteLeadingCrLfAndLeadingCr() throws Exception {
+        byte[] crLfStart = new byte[] {(byte) CARRIAGE_RETURN, (byte) NEWLINE, 's', 't', 'a', 'r', 't', (byte) NEWLINE};
+        timestamperOutputStream.write(crLfStart);
+        verify(writer).writeLineEndings();
+        verify(writer).write(anyLong(), eq(2));
+
+        TimestamperOutputStream secondStream = new TimestamperOutputStream(delegate, writer);
+        byte[] crStart = new byte[] {(byte) CARRIAGE_RETURN, 's', 't', 'a', 'r', 't', (byte) NEWLINE};
+        secondStream.write(crStart);
+        verify(writer, times(2)).write(anyLong(), eq(2));
+    }
+
+    @Test
+    void testWritesLineEndingsMarkerOnce() throws Exception {
+        timestamperOutputStream.write('a');
+        timestamperOutputStream.write(NEWLINE);
+        timestamperOutputStream.write('b');
+        timestamperOutputStream.write(NEWLINE);
+        verify(writer, times(1)).writeLineEndings();
+    }
 }

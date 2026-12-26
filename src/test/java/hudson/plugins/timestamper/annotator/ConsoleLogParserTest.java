@@ -32,6 +32,7 @@ import static org.mockito.Mockito.when;
 
 import hudson.console.AnnotatedLargeText;
 import hudson.model.Run;
+import hudson.plugins.timestamper.io.TimestampsWriter;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -282,6 +283,59 @@ class ConsoleLogParserTest {
         startSecondLine.lineNumber = isBuilding ? 1 : -1;
         startSecondLine.atNewLine = true;
         assertThat(seek(serialize, -2), is(startSecondLine));
+    }
+
+    @ParameterizedTest(name = "serialize={0},isBuilding={1}")
+    @MethodSource("data")
+    void testSeekLegacyTimestampsIgnoresCarriageReturn(boolean serialize, boolean isBuilding) throws Exception {
+        when(build.isBuilding()).thenReturn(isBuilding);
+        try (TimestampsWriter writer = new TimestampsWriter(build)) {
+            writer.write(1000L, 1);
+            writer.write(2000L, 1);
+        }
+
+        byte[] consoleLog = new byte[] {0x61, CARRIAGE_RETURN, 0x62, NEWLINE, 0x63, NEWLINE};
+        configureLog(consoleLog);
+
+        ConsoleLogParser.Result atBAfterCr = new ConsoleLogParser.Result();
+        atBAfterCr.lineNumber = isBuilding ? 0 : -2;
+        atBAfterCr.atNewLine = false;
+        assertThat(seek(serialize, 2 - consoleLog.length), is(atBAfterCr));
+
+        ConsoleLogParser.Result positiveAtB = new ConsoleLogParser.Result();
+        positiveAtB.lineNumber = 0;
+        positiveAtB.atNewLine = false;
+        assertThat(seek(serialize, 2), is(positiveAtB));
+
+        ConsoleLogParser.Result positiveAtC = new ConsoleLogParser.Result();
+        positiveAtC.lineNumber = 1;
+        positiveAtC.atNewLine = true;
+        assertThat(seek(serialize, 4), is(positiveAtC));
+    }
+
+    @ParameterizedTest(name = "serialize={0},isBuilding={1}")
+    @MethodSource("data")
+    void testSeekWithLineEndingsMarkerSplitsOnCarriageReturn(boolean serialize, boolean isBuilding) throws Exception {
+        when(build.isBuilding()).thenReturn(isBuilding);
+        try (TimestampsWriter writer = new TimestampsWriter(build)) {
+            writer.writeLineEndings();
+            writer.write(1000L, 1);
+            writer.write(2000L, 1);
+            writer.write(3000L, 1);
+        }
+
+        byte[] consoleLog = new byte[] {0x61, CARRIAGE_RETURN, 0x62, NEWLINE, 0x63, NEWLINE};
+        configureLog(consoleLog);
+
+        ConsoleLogParser.Result atBAfterCr = new ConsoleLogParser.Result();
+        atBAfterCr.lineNumber = isBuilding ? 1 : -2;
+        atBAfterCr.atNewLine = true;
+        assertThat(seek(serialize, 2 - consoleLog.length), is(atBAfterCr));
+
+        ConsoleLogParser.Result positiveAtC = new ConsoleLogParser.Result();
+        positiveAtC.lineNumber = 2;
+        positiveAtC.atNewLine = true;
+        assertThat(seek(serialize, 4), is(positiveAtC));
     }
 
     private void configureLog(byte[] consoleLog) throws IOException {

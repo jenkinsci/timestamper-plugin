@@ -164,6 +164,22 @@ class TimestampsWriterTest {
     }
 
     @Test
+    void testUseCarriageReturnLineEndingsSemantics() throws Exception {
+        assertThat(TimestamperPaths.useCarriageReturnLineEndings(build), is(true));
+
+        timestampsWriter = new TimestampsWriter(build);
+        assertThat(TimestamperPaths.useCarriageReturnLineEndings(build), is(false));
+
+        timestampsWriter.writeLineEndings();
+        timestampsWriter.writeLineEndings();
+        assertThat(TimestamperPaths.useCarriageReturnLineEndings(build), is(true));
+
+        Path lineEndingsFile = TimestamperPaths.lineEndingsFile(timestampsFile);
+        Files.writeString(lineEndingsFile, "lf\n");
+        assertThat(TimestamperPaths.useCarriageReturnLineEndings(build), is(false));
+    }
+
+    @Test
     void testOnlyOneWriterPerBuild() throws Exception {
         timestampsWriter = new TimestampsWriter(build);
         assertThrows(IOException.class, () -> timestampsWriter = new TimestampsWriter(build));
