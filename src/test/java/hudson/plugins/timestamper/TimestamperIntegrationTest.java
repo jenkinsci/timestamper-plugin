@@ -1,8 +1,13 @@
 package hudson.plugins.timestamper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.Functions;
+import hudson.Launcher;
+import hudson.console.ConsoleNote;
+import hudson.model.AbstractBuild;
+import hudson.model.BuildListener;
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
 import hudson.tasks.BatchFile;
@@ -18,7 +23,9 @@ import org.htmlunit.html.HtmlSpan;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.jvnet.hudson.test.Issue;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.TestBuilder;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 @WithJenkins
@@ -105,5 +112,67 @@ class TimestamperIntegrationTest {
 
         List<String> unstampedLines = build.getLog(Integer.MAX_VALUE);
         TimestamperApiTestUtil.timestamperApi(build, unstampedLines);
+    }
+
+    @Issue("JENKINS-75104")
+    @Test
+    void carriageReturnProgressLinesKeepTimestampsAligned(JenkinsRule r) throws Exception {
+        FreeStyleProject project = r.createFreeStyleProject();
+        project.getBuildWrappersList().add(new TimestamperBuildWrapper());
+        project.getBuildersList().add(new TestBuilder() {
+            @Override
+            public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener) {
+                for (int i = 0; i < 40; i++) {
+                    listener.getLogger().println("padding log line number " + i + " for tail seek coverage");
+                }
+                listener.getLogger().print("start\nstep 1\rstep 2\rstep 3\nend\n");
+                listener.getLogger().flush();
+                return true;
+            }
+        });
+        FreeStyleBuild build = r.buildAndAssertSuccess(project);
+
+        List<String> unannotatedLines;
+        try (BufferedReader reader = new BufferedReader(build.getLogReader())) {
+            unannotatedLines = reader.lines().map(ConsoleNote::removeNotes).toList();
+        }
+
+        HtmlPage page = r.createWebClient().getPage(build, "consoleFull");
+        WebClientUtil.waitForJSExec(page.getWebClient());
+        HtmlPreformattedText consoleOutput = page.getFirstByXPath("//pre[@class='console-output']");
+        String consoleText = consoleOutput.asNormalizedText();
+        List<String> annotatedLines =
+                new BufferedReader(new StringReader(consoleText)).lines().toList();
+        assertEquals(unannotatedLines.size(), annotatedLines.size(), consoleText);
+
+        List<String> annotatedTimestamps = getTimestamps(consoleOutput, "//span[@class='timestamp']");
+        assertEquals(annotatedLines.size(), annotatedTimestamps.size(), consoleText);
+        for (int i = 0; i < annotatedLines.size(); i++) {
+            String prefix = annotatedTimestamps.get(i) + ' ';
+            assertEquals(annotatedLines.get(i), prefix + unannotatedLines.get(i));
+        }
+
+        // Verify /console tail view (negative offset seek past padding + \r progress lines)
+        // keeps timestamps aligned on trailing lines rather than dropping them.
+        System.setProperty("hudson.consoleTailKB", "1");
+        try {
+            HtmlPage tailPage = r.createWebClient().getPage(build, "console");
+            WebClientUtil.waitForJSExec(tailPage.getWebClient());
+            HtmlPreformattedText tailOutput = tailPage.getFirstByXPath("//pre[@class='console-output']");
+            String tailText = tailOutput.asNormalizedText();
+            List<String> tailLines =
+                    new BufferedReader(new StringReader(tailText)).lines().toList();
+            List<String> tailTimestamps = getTimestamps(tailOutput, "//span[@class='timestamp']");
+            assertTrue(tailTimestamps.size() >= tailLines.size() - 1, tailText);
+            assertEquals(tailTimestamps.getLast() + " Finished: SUCCESS", tailLines.getLast(), tailText);
+            assertEquals(
+                    tailTimestamps.get(tailTimestamps.size() - 2) + " end",
+                    tailLines.get(tailLines.size() - 2),
+                    tailText);
+        } finally {
+            System.clearProperty("hudson.consoleTailKB");
+        }
+
+        TimestamperApiTestUtil.timestamperApi(build, unannotatedLines);
     }
 }

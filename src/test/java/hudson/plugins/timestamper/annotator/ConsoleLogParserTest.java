@@ -32,6 +32,7 @@ import static org.mockito.Mockito.when;
 
 import hudson.console.AnnotatedLargeText;
 import hudson.model.Run;
+import hudson.plugins.timestamper.io.TimestampsWriter;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -50,6 +51,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class ConsoleLogParserTest {
 
     private static final char NEWLINE = 0x0A;
+    private static final char CARRIAGE_RETURN = 0x0D;
 
     @TempDir
     private File folder;
@@ -227,6 +229,120 @@ class ConsoleLogParserTest {
         result.lineNumber = 0;
         result.atNewLine = true;
         assertThat(seek(serialize, -logLength - 1), is(result));
+    }
+
+    @ParameterizedTest(name = "serialize={0},isBuilding={1}")
+    @MethodSource("data")
+    void testSeekLoneCarriageReturn(boolean serialize, boolean isBuilding) throws Exception {
+        when(build.isBuilding()).thenReturn(isBuilding);
+        byte[] consoleLog = new byte[] {0x61, CARRIAGE_RETURN, 0x62, CARRIAGE_RETURN, 0x63, NEWLINE};
+        configureLog(consoleLog);
+
+        ConsoleLogParser.Result afterFirstCr = new ConsoleLogParser.Result();
+        afterFirstCr.lineNumber = isBuilding ? 1 : -2;
+        afterFirstCr.atNewLine = true;
+        assertThat(seek(serialize, 2 - consoleLog.length), is(afterFirstCr));
+
+        ConsoleLogParser.Result positiveAfterSecondCr = new ConsoleLogParser.Result();
+        positiveAfterSecondCr.lineNumber = 2;
+        positiveAfterSecondCr.atNewLine = true;
+        assertThat(seek(serialize, 4), is(positiveAfterSecondCr));
+    }
+
+    @ParameterizedTest(name = "serialize={0},isBuilding={1}")
+    @MethodSource("data")
+    void testSeekBetweenCrAndLfStaysOnSameLine(boolean serialize, boolean isBuilding) throws Exception {
+        when(build.isBuilding()).thenReturn(isBuilding);
+        byte[] consoleLog = new byte[] {0x61, CARRIAGE_RETURN, NEWLINE, 0x62, CARRIAGE_RETURN, NEWLINE};
+        configureLog(consoleLog);
+
+        ConsoleLogParser.Result beforeLf = new ConsoleLogParser.Result();
+        beforeLf.lineNumber = isBuilding ? 0 : -2;
+        beforeLf.atNewLine = false;
+        assertThat(seek(serialize, 2 - consoleLog.length), is(beforeLf));
+
+        ConsoleLogParser.Result afterCrLf = new ConsoleLogParser.Result();
+        afterCrLf.lineNumber = isBuilding ? 1 : -1;
+        afterCrLf.atNewLine = true;
+        assertThat(seek(serialize, 3 - consoleLog.length), is(afterCrLf));
+    }
+
+    @ParameterizedTest(name = "serialize={0},isBuilding={1}")
+    @MethodSource("data")
+    void testSeekTrailingCarriageReturn(boolean serialize, boolean isBuilding) throws Exception {
+        when(build.isBuilding()).thenReturn(isBuilding);
+        byte[] consoleLog = new byte[] {0x61, CARRIAGE_RETURN, 0x62, CARRIAGE_RETURN};
+        configureLog(consoleLog);
+
+        ConsoleLogParser.Result atTrailingCr = new ConsoleLogParser.Result();
+        atTrailingCr.lineNumber = isBuilding ? 1 : -1;
+        atTrailingCr.atNewLine = false;
+        assertThat(seek(serialize, -1), is(atTrailingCr));
+
+        ConsoleLogParser.Result startSecondLine = new ConsoleLogParser.Result();
+        startSecondLine.lineNumber = isBuilding ? 1 : -1;
+        startSecondLine.atNewLine = true;
+        assertThat(seek(serialize, -2), is(startSecondLine));
+    }
+
+    @ParameterizedTest(name = "serialize={0},isBuilding={1}")
+    @MethodSource("data")
+    void testSeekLegacyTimestampsIgnoresCarriageReturn(boolean serialize, boolean isBuilding) throws Exception {
+        when(build.isBuilding()).thenReturn(isBuilding);
+        try (TimestampsWriter writer = new TimestampsWriter(build)) {
+            writer.write(1000L, 1);
+            writer.write(2000L, 1);
+        }
+
+        byte[] consoleLog = new byte[] {0x61, CARRIAGE_RETURN, 0x62, NEWLINE, 0x63, NEWLINE};
+        configureLog(consoleLog);
+
+        ConsoleLogParser.Result atBAfterCr = new ConsoleLogParser.Result();
+        atBAfterCr.lineNumber = isBuilding ? 0 : -2;
+        atBAfterCr.atNewLine = false;
+        assertThat(seek(serialize, 2 - consoleLog.length), is(atBAfterCr));
+
+        ConsoleLogParser.Result positiveAtB = new ConsoleLogParser.Result();
+        positiveAtB.lineNumber = 0;
+        positiveAtB.atNewLine = false;
+        assertThat(seek(serialize, 2), is(positiveAtB));
+
+        ConsoleLogParser.Result positiveAtC = new ConsoleLogParser.Result();
+        positiveAtC.lineNumber = 1;
+        positiveAtC.atNewLine = true;
+        assertThat(seek(serialize, 4), is(positiveAtC));
+    }
+
+    @ParameterizedTest(name = "serialize={0},isBuilding={1}")
+    @MethodSource("data")
+    void testSeekWithLineEndingsMarkerSplitsOnCarriageReturn(boolean serialize, boolean isBuilding) throws Exception {
+        when(build.isBuilding()).thenReturn(isBuilding);
+        try (TimestampsWriter writer = new TimestampsWriter(build)) {
+            writer.writeLineEndings();
+            writer.write(1000L, 1);
+            writer.write(2000L, 1);
+            writer.write(3000L, 1);
+        }
+
+        byte[] consoleLog = new byte[] {0x61, CARRIAGE_RETURN, 0x62, NEWLINE, 0x63, NEWLINE};
+        configureLog(consoleLog);
+
+        ConsoleLogParser.Result atBAfterCr = new ConsoleLogParser.Result();
+        atBAfterCr.lineNumber = isBuilding ? 1 : -2;
+        atBAfterCr.atNewLine = true;
+        assertThat(seek(serialize, 2 - consoleLog.length), is(atBAfterCr));
+
+        ConsoleLogParser.Result positiveAtC = new ConsoleLogParser.Result();
+        positiveAtC.lineNumber = 2;
+        positiveAtC.atNewLine = true;
+        assertThat(seek(serialize, 4), is(positiveAtC));
+    }
+
+    private void configureLog(byte[] consoleLog) throws IOException {
+        when(build.getLogInputStream()).thenAnswer(inv -> new ByteArrayInputStream(consoleLog));
+        AnnotatedLargeText<?> logText = mock(AnnotatedLargeText.class);
+        when(logText.length()).thenReturn((long) consoleLog.length);
+        when(build.getLogText()).thenReturn(logText);
     }
 
     private ConsoleLogParser.Result seek(boolean serialize, long pos) throws IOException {

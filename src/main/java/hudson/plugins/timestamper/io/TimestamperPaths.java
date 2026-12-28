@@ -24,7 +24,13 @@
 package hudson.plugins.timestamper.io;
 
 import hudson.model.Run;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 
 /**
  * File paths used by the time-stamp readers and writers.
@@ -43,8 +49,63 @@ public class TimestamperPaths {
         return timestamperDir.resolve("timeshifts");
     }
 
+    private static final String CARRIAGE_RETURN_LINE_ENDINGS = "cr";
+
     private static Path timestamperDir(Run<?, ?> build) {
         return build.getRootDir().toPath().resolve("timestamper");
+    }
+
+    static Path lineEndingsFile(Path timestampsFile) {
+        return timestampsFile.resolveSibling("line-endings");
+    }
+
+    static void writeLineEndings(Path timestampsFile) throws IOException {
+        Path lineEndingsFile = lineEndingsFile(timestampsFile);
+        if (Files.exists(lineEndingsFile, LinkOption.NOFOLLOW_LINKS)) {
+            if (!Files.isRegularFile(lineEndingsFile, LinkOption.NOFOLLOW_LINKS)) {
+                throw new IOException("Non-regular line-endings file exists: " + lineEndingsFile);
+            }
+            return;
+        }
+        try {
+            Files.writeString(
+                    lineEndingsFile,
+                    CARRIAGE_RETURN_LINE_ENDINGS + "\n",
+                    StandardCharsets.US_ASCII,
+                    StandardOpenOption.CREATE_NEW);
+        } catch (FileAlreadyExistsException e) {
+            if (!Files.isRegularFile(lineEndingsFile, LinkOption.NOFOLLOW_LINKS)) {
+                throw e;
+            }
+        }
+    }
+
+    /**
+     * Return whether timestamps for {@code build} should be read and indexed with CR-aware line
+     * endings ({@code \r}, {@code \r\n}, and {@code \n}).
+     */
+    public static boolean useCarriageReturnLineEndings(Run<?, ?> build) {
+        Path timestamperDir = timestamperDir(build);
+        if (Files.isSymbolicLink(timestamperDir)) {
+            return false;
+        }
+        Path timestampsFile = timestamperDir.resolve("timestamps");
+        if (Files.notExists(timestampsFile, LinkOption.NOFOLLOW_LINKS)) {
+            return true;
+        }
+        if (!Files.isRegularFile(timestampsFile, LinkOption.NOFOLLOW_LINKS)) {
+            return false;
+        }
+        Path lineEndingsFile = lineEndingsFile(timestampsFile);
+        if (!Files.isRegularFile(lineEndingsFile, LinkOption.NOFOLLOW_LINKS)) {
+            return false;
+        }
+        try {
+            return CARRIAGE_RETURN_LINE_ENDINGS.equals(
+                    Files.readString(lineEndingsFile, StandardCharsets.US_ASCII).trim());
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     private TimestamperPaths() {}

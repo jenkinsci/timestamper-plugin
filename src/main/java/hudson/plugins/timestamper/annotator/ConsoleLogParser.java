@@ -25,6 +25,7 @@ package hudson.plugins.timestamper.annotator;
 
 import com.google.common.io.ByteStreams;
 import hudson.model.Run;
+import hudson.plugins.timestamper.io.TimestamperPaths;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -72,52 +73,82 @@ class ConsoleLogParser implements Serializable {
             return result;
         }
 
+        boolean crAware = TimestamperPaths.useCarriageReturnLineEndings(build);
         try (InputStream inputStream = new BufferedInputStream(build.getLogInputStream())) {
             if (build.isBuilding() || pos > 0) {
                 long posFromStart = pos;
                 if (pos < 0) {
                     posFromStart = logLength + pos;
                 }
-                return parseFromStart(inputStream, posFromStart);
+                return parseFromStart(inputStream, posFromStart, crAware);
             } else {
                 ByteStreams.skipFully(inputStream, logLength + pos - 1);
-                return parseFromFinish(new BoundedInputStream(inputStream, -pos + 1));
+                return parseFromFinish(new BoundedInputStream(inputStream, -pos + 1), crAware);
             }
         }
     }
 
-    private ConsoleLogParser.Result parseFromStart(InputStream inputStream, long posFromStart) throws IOException {
+    private ConsoleLogParser.Result parseFromStart(InputStream inputStream, long posFromStart, boolean crAware)
+            throws IOException {
         ConsoleLogParser.Result result = new ConsoleLogParser.Result();
+        boolean sawCR = false;
 
         for (long i = 0; i < posFromStart; i++) {
             int value = inputStream.read();
+            if (sawCR && !isNewLine(value)) {
+                result.lineNumber++;
+                result.atNewLine = true;
+            }
             if (value == -1) {
                 result.endOfFile = true;
+                sawCR = false;
                 break;
             }
+            sawCR = crAware && isCarriageReturn(value);
             result.atNewLine = isNewLine(value);
             if (result.atNewLine) {
                 result.lineNumber++;
+            }
+        }
+        if (!result.endOfFile && sawCR) {
+            int nextValue = inputStream.read();
+            if (!isNewLine(nextValue)) {
+                result.lineNumber++;
+                result.atNewLine = true;
             }
         }
 
         return result;
     }
 
-    private ConsoleLogParser.Result parseFromFinish(InputStream inputStream) throws IOException {
+    private ConsoleLogParser.Result parseFromFinish(InputStream inputStream, boolean crAware) throws IOException {
         ConsoleLogParser.Result result = new ConsoleLogParser.Result();
 
+        int prevByte = inputStream.read();
         int value = inputStream.read();
-        result.atNewLine = isNewLine(value);
+        if (prevByte == -1 || value == -1) {
+            result.atNewLine = isNewLine(prevByte) || (crAware && isCarriageReturn(prevByte));
+            return result;
+        }
+        result.atNewLine = isNewLine(prevByte) || (crAware && isCarriageReturn(prevByte) && !isNewLine(value));
 
-        int lastByte = -1;
-        while ((value = inputStream.read()) != -1) {
+        boolean sawCR = false;
+        int lastByte;
+        do {
             lastByte = value;
+            if (sawCR && !isNewLine(value)) {
+                result.lineNumber--;
+                sawCR = false;
+            }
             if (isNewLine(value)) {
                 result.lineNumber--;
+                sawCR = false;
+            } else if (crAware && isCarriageReturn(value)) {
+                sawCR = true;
             }
-        }
-        if (lastByte != -1 && !isNewLine(lastByte)) {
+        } while ((value = inputStream.read()) != -1);
+
+        if (sawCR || !isNewLine(lastByte)) {
             result.lineNumber--;
         }
 
@@ -126,6 +157,10 @@ class ConsoleLogParser implements Serializable {
 
     private boolean isNewLine(int character) {
         return character == 0x0A;
+    }
+
+    private boolean isCarriageReturn(int character) {
+        return character == 0x0D;
     }
 
     static final class Result {

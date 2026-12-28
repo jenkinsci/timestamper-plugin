@@ -6,8 +6,10 @@ import hudson.model.Run;
 import hudson.plugins.timestamper.Timestamp;
 import hudson.plugins.timestamper.TimestampNote;
 import hudson.plugins.timestamper.action.TimestampsActionOutput;
+import hudson.plugins.timestamper.io.TimestamperPaths;
 import hudson.plugins.timestamper.io.TimestampsReader;
 import hudson.plugins.timestamper.pipeline.GlobalAnnotator;
+import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.Closeable;
 import java.io.DataInputStream;
@@ -15,7 +17,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Scanner;
 import java.util.function.Supplier;
 import org.apache.commons.io.input.CountingInputStream;
 import org.kohsuke.accmod.Restricted;
@@ -33,11 +34,14 @@ public class TimestampLogFileLineAccessor implements Closeable {
     /** The build whose timestamps and log file lines we are accessing. */
     private final Run<?, ?> build;
 
+    /** Whether CR and CRLF separators should be treated as line breaks when reading this build. */
+    private final boolean carriageReturnLineEndings;
+
     /**
-     * A {@link Scanner} for the log file. Note that this may be backed by an external stream as of
-     * JEP 210.
+     * A {@link BufferedReader} for the log file. Note that this may be backed by an external
+     * stream as of JEP 210.
      */
-    private final Scanner logFileReader;
+    private final BufferedReader logFileReader;
 
     /**
      * A reader for the timestamps file. Note that the timestamps file is only present for Freestyle
@@ -58,28 +62,26 @@ public class TimestampLogFileLineAccessor implements Closeable {
 
     public TimestampLogFileLineAccessor(Run<?, ?> build) throws IOException {
         this.build = Objects.requireNonNull(build);
-        this.logFileReader = new Scanner(build.getLogReader()).useDelimiter("\n");
+        this.carriageReturnLineEndings = TimestamperPaths.useCarriageReturnLineEndings(build);
+        this.logFileReader = new BufferedReader(build.getLogReader());
         this.timestampsReader = new TimestampsReader(build);
         this.lineCount = Suppliers.memoize(() -> {
-            int lineCount = 0;
-            try (Scanner lineCountReader = new Scanner(build.getLogReader()).useDelimiter("\n")) {
-                while (lineCountReader.hasNext()) {
-                    lineCountReader.next();
-                    lineCount++;
+            int count = 0;
+            try (BufferedReader lineCountReader = new BufferedReader(build.getLogReader())) {
+                while (readNextLine(lineCountReader) != null) {
+                    count++;
                 }
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
-            return lineCount;
+            return count;
         })::get;
     }
 
     /** Skip forward one line in the associated record file(s). */
     public void skipLine() throws IOException {
         timestampsReader.read();
-        if (logFileReader.hasNext()) {
-            logFileReader.next();
-        }
+        readNextLine(logFileReader);
     }
 
     /**
@@ -90,7 +92,7 @@ public class TimestampLogFileLineAccessor implements Closeable {
      * present, EOF has been reached and callers should stop retrieving further records.
      */
     public TimestampLogFileLine readLine() throws IOException {
-        String logFileLine = logFileReader.hasNext() ? logFileReader.next() : null;
+        String logFileLine = readNextLine(logFileReader);
 
         // Attempt to read the timestamp from the timestamps file, if present. This covers Freestyle
         // builds of version 1.4 or later where the "timestamper-consolenotes" system property was
@@ -155,6 +157,22 @@ public class TimestampLogFileLineAccessor implements Closeable {
             // Advance at least one character to avoid an infinite loop.
             index += Math.max(inputStream.getCount(), 1);
         }
+    }
+
+    private String readNextLine(BufferedReader reader) throws IOException {
+        if (carriageReturnLineEndings) {
+            return reader.readLine();
+        }
+        int ch = reader.read();
+        if (ch == -1) {
+            return null;
+        }
+        StringBuilder line = new StringBuilder();
+        while (ch != -1 && ch != '\n') {
+            line.append((char) ch);
+            ch = reader.read();
+        }
+        return line.toString();
     }
 
     public int getLineCount() {

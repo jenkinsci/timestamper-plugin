@@ -138,6 +138,11 @@ public class TimestampsWriter implements Closeable {
         }
     }
 
+    /** Record that timestamps for this build count CR and CRLF line endings as well as LF. */
+    public void writeLineEndings() throws IOException {
+        TimestamperPaths.writeLineEndings(timestampsFile);
+    }
+
     /** Write a time-stamps digest file for the build. */
     public void writeDigest() throws IOException {
         if (timestampsDigest.isPresent()) {

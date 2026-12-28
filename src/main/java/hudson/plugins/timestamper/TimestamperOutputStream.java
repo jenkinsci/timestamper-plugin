@@ -41,6 +41,7 @@ final class TimestamperOutputStream extends OutputStream {
 
     private static final Logger LOGGER = Logger.getLogger(TimestamperOutputStream.class.getName());
     public static final byte NEWLINE = (byte) 0x0A;
+    public static final byte CARRIAGE_RETURN = (byte) 0x0D;
 
     /** The delegate output stream. */
     private final OutputStream delegate;
@@ -56,6 +57,9 @@ final class TimestamperOutputStream extends OutputStream {
 
     /** Set to {@code true} when an error occurs while writing the time-stamps. */
     private boolean writeError;
+
+    /** Whether the line-endings marker has been persisted for the associated timestamps writer. */
+    private boolean lineEndingsWritten;
 
     /**
      * Create a new {@link TimestamperOutputStream}.
@@ -94,7 +98,9 @@ final class TimestamperOutputStream extends OutputStream {
     private void writeTimestamps(byte[] b, int off, int len) {
         int lineStartCount = 0;
         for (int i = off; i < off + len; i++) {
-            if (previousCharacter == Integer.MIN_VALUE || previousCharacter == NEWLINE) {
+            if (previousCharacter == Integer.MIN_VALUE
+                    || previousCharacter == NEWLINE
+                    || (previousCharacter == CARRIAGE_RETURN && b[i] != NEWLINE)) {
                 lineStartCount++;
             }
             previousCharacter = b[i];
@@ -103,6 +109,10 @@ final class TimestamperOutputStream extends OutputStream {
         if (lineStartCount > 0 && !writeError) {
             long currentTimeMillis = System.currentTimeMillis();
             try {
+                if (!lineEndingsWritten) {
+                    timestampsWriter.writeLineEndings();
+                    lineEndingsWritten = true;
+                }
                 timestampsWriter.write(currentTimeMillis, lineStartCount);
             } catch (IOException ex) {
                 writeError = true;
