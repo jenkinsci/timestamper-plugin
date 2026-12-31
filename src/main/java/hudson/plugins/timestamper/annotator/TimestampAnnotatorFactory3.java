@@ -30,6 +30,7 @@ import hudson.console.ConsoleAnnotatorFactory;
 import hudson.model.InvisibleAction;
 import hudson.model.Run;
 import hudson.plugins.timestamper.TimestampNote;
+import hudson.plugins.timestamper.TimestamperConfig;
 import hudson.plugins.timestamper.format.TimestampFormat;
 import hudson.plugins.timestamper.format.TimestampFormatProvider;
 import jenkins.YesNoMaybe;
@@ -90,6 +91,12 @@ public final class TimestampAnnotatorFactory3 extends ConsoleAnnotatorFactory<Ru
         // The start parameter is documented on the build's remote API page.
         String startParameter = request.getParameter("start");
         return startParameter == null ? 0 : Long.parseLong(startParameter);
+    }
+
+    /** Default for the console sidebar when the browser has no saved preference. */
+    @Restricted(NoExternalUse.class)
+    public boolean getUseBrowserTimeZoneByDefault() {
+        return TimestamperConfig.get().getUseBrowserTimeZoneByDefault();
     }
 
     /**

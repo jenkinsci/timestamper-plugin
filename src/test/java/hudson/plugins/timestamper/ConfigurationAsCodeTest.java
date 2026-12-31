@@ -29,6 +29,7 @@ class ConfigurationAsCodeTest {
         assertThat(timestamperConfig.getSystemTimeFormat(), containsString("HH:mm:ss"));
         assertThat(timestamperConfig.getElapsedTimeFormat(), containsString("HH:mm:ss.S"));
         assertFalse(timestamperConfig.isAllPipelines());
+        assertTrue(timestamperConfig.getUseBrowserTimeZoneByDefault());
     }
 
     @Test
@@ -38,6 +39,7 @@ class ConfigurationAsCodeTest {
         assertThat(timestamperConfig.getSystemTimeFormat(), containsString("yyyy-MM-dd HH:mm:ss.SSS"));
         assertThat(timestamperConfig.getElapsedTimeFormat(), containsString("HH:mm:ss.SSS"));
         assertTrue(timestamperConfig.isAllPipelines());
+        assertFalse(timestamperConfig.getUseBrowserTimeZoneByDefault());
     }
 
     @Test

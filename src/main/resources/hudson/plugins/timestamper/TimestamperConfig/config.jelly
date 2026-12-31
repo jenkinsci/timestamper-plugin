@@ -32,6 +32,9 @@ THE SOFTWARE.
     <f:entry title="${%Elapsed time format}" field="elapsedTimeFormat">
       <f:textbox/>
     </f:entry>
+    <f:entry field="useBrowserTimeZoneByDefault">
+      <f:checkbox title="${%Use the browser time zone by default}"/>
+    </f:entry>
     <f:entry field="allPipelines">
       <f:checkbox title="${%Enabled for all Pipeline builds}"/>
     </f:entry>

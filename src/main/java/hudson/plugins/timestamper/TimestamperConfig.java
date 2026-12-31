@@ -91,6 +91,10 @@ public final class TimestamperConfig extends GlobalConfiguration {
     /** Whether to activate {@link GlobalDecorator}. */
     private boolean allPipelines;
 
+    /** Absent in configurations saved before this option was added. */
+    @CheckForNull
+    private Boolean useBrowserTimeZoneByDefault;
+
     /** Constructor. */
     public TimestamperConfig() {
         load();
@@ -168,6 +172,15 @@ public final class TimestamperConfig extends GlobalConfiguration {
         } catch (InvalidHtmlException e) {
             return FormValidation.error("Invalid HTML");
         }
+    }
+
+    public boolean getUseBrowserTimeZoneByDefault() {
+        return !Boolean.FALSE.equals(useBrowserTimeZoneByDefault);
+    }
+
+    public void setUseBrowserTimeZoneByDefault(boolean useBrowserTimeZoneByDefault) {
+        this.useBrowserTimeZoneByDefault = useBrowserTimeZoneByDefault;
+        save();
     }
 
     public boolean isAllPipelines() {

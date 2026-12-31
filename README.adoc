@@ -50,7 +50,9 @@ timestamps {
 
 * The timestamp format can be configured via the *Manage Jenkins*, *Configure System* page or through the link:https://plugins.jenkins.io/configuration-as-code/[configuration as code plugin]
 * There is a panel on the left-hand side of the console page which allows either the system clock time or the elapsed time to be displayed.
-* The time zone used to display the timestamps can be configured by setting https://www.jenkins.io/doc/book/using/change-time-zone/[a system property].
+* To start new browsers in the Jenkins time zone, clear *Use the browser time zone by default* under *Manage Jenkins* → *System* → *Timestamper*.
+  This preserves existing choices. Users can change *Use browser timezone* in the console sidebar.
+* The Jenkins time zone can be configured by setting https://www.jenkins.io/doc/book/using/change-time-zone/[a system property].
 
 == Configuration as Code
 
@@ -68,6 +70,7 @@ System time string formatting is controlled by a format string as defined in lin
 unclassified:
   timestamper:
     allPipelines: true
+    useBrowserTimeZoneByDefault: true
     elapsedTimeFormat: "'<b>'HH:mm:ss.S'</b> '"
     systemTimeFormat: "'<b>'HH:mm:ss'</b> '"
 ----
