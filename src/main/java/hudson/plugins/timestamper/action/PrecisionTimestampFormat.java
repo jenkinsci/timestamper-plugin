@@ -26,6 +26,7 @@ package hudson.plugins.timestamper.action;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.plugins.timestamper.Timestamp;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.function.Function;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
@@ -56,7 +57,7 @@ final class PrecisionTimestampFormat implements Function<Timestamp, String> {
             return String.valueOf(seconds);
         }
         long millis = elapsedMillis % 1000;
-        String fractional = "%03d".formatted(millis);
+        String fractional = String.format(Locale.ROOT, "%03d", millis);
         if (precision <= 3) {
             fractional = fractional.substring(0, precision);
         } else {

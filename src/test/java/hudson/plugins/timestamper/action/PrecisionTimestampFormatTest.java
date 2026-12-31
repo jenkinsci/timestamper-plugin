@@ -31,10 +31,13 @@ import hudson.plugins.timestamper.Timestamp;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import nl.jqno.equalsverifier.EqualsVerifier;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -85,6 +88,20 @@ class PrecisionTimestampFormatTest {
         }
 
         assertThat(result, is(expectedResult));
+    }
+
+    @Test
+    @ResourceLock(Resources.LOCALE)
+    void usesAsciiDigitsRegardlessOfTheFormatLocale() {
+        Locale previous = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("ar-EG"));
+            Timestamp timestamp = new Timestamp(1007, 42000);
+            assertThat(new PrecisionTimestampFormat(3).apply(timestamp), is("1.007"));
+            assertThat(new PrecisionTimestampFormat(6).apply(timestamp), is("1.007000"));
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, previous);
+        }
     }
 
     @Test
