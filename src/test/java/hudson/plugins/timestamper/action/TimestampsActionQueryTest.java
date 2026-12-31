@@ -29,6 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import hudson.plugins.timestamper.format.ElapsedTimestampFormat;
 import hudson.plugins.timestamper.format.SystemTimestampFormat;
+import hudson.plugins.timestamper.format.TimestampFormat;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -138,6 +140,17 @@ class TimestampsActionQueryTest {
                     false,
                     false)
         });
+
+        testCases.add(new Object[] {
+            "time=EEEE&locale=fr_CA",
+            new TimestampsActionQuery(
+                    0,
+                    NO_ENDLINE,
+                    List.of(new SystemTimestampFormat("EEEE", NO_TIMEZONE, Locale.CANADA_FRENCH)),
+                    false,
+                    false)
+        });
+        testCases.add(new Object[] {"time=EEEE&locale=en-US-", IllegalArgumentException.class});
 
         // Elapsed format
         testCases.add(new Object[] {
@@ -258,6 +271,26 @@ class TimestampsActionQueryTest {
     void testCreate_changeCaseOfQueryParameterNames(String queryString, Object expectedResult) {
         queryString = changeCaseOfQueryParameterNames(queryString);
         testCreate(queryString, expectedResult);
+    }
+
+    static Stream<TimestampFormat> plainTextFormats() {
+        return Stream.of(
+                new ElapsedTimestampFormat("'#'HH:mm:ss"),
+                new SystemTimestampFormat("HH:mm:ss'%'", NO_TIMEZONE, Locale.GERMAN),
+                new SystemTimestampFormat("HH:mm:ss", Optional.of("Etc/GMT+5"), Locale.ENGLISH),
+                new SystemTimestampFormat("EEEE, d MMMM", NO_TIMEZONE, Locale.forLanguageTag("sr-Latn-RS")),
+                new SystemTimestampFormat("HH:mm", NO_TIMEZONE, Locale.forLanguageTag("en-US-u-nu-latn")),
+                new SystemTimestampFormat("EEEE", NO_TIMEZONE, Locale.ROOT),
+                new SystemTimestampFormat("EEEE", NO_TIMEZONE, Locale.of("no", "NO", "NY")));
+    }
+
+    @ParameterizedTest
+    @MethodSource("plainTextFormats")
+    void plainTextLinkPreservesFormatAndLog(TimestampFormat format) {
+        format.validate();
+        URI link = URI.create(format.getPlainTextUrl());
+        TimestampsActionQuery query = TimestampsActionQuery.create(link.getRawQuery());
+        assertThat(query, is(new TimestampsActionQuery(0, NO_ENDLINE, List.of(format), true, false)));
     }
 
     @Test

@@ -25,6 +25,8 @@ package hudson.plugins.timestamper.format;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.plugins.timestamper.Timestamp;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Objects;
@@ -97,12 +99,19 @@ public final class SystemTimestampFormat extends TimestampFormat {
         timeParamValue = FormatStringUtils.stripHtmlTags(timeParamValue);
         timeParamValue = FormatStringUtils.trim(timeParamValue);
 
+        // Commons Lang reads scripts and extensions in Locale.toString() as variants.
+        Locale locale = format.getLocale();
+        String localeValue =
+                locale.hasExtensions() || !locale.getScript().isEmpty() ? locale.toLanguageTag() : locale.toString();
+
         return "timestamps/?time="
-                + timeParamValue
-                + timeZoneId.map(s -> "&timeZone=" + s).orElse("")
+                + URLEncoder.encode(timeParamValue, StandardCharsets.UTF_8)
+                + timeZoneId
+                        .map(s -> "&timeZone=" + URLEncoder.encode(s, StandardCharsets.UTF_8))
+                        .orElse("")
                 + "&appendLog"
                 + "&locale="
-                + format.getLocale();
+                + URLEncoder.encode(localeValue, StandardCharsets.UTF_8);
     }
 
     /** {@inheritDoc} */

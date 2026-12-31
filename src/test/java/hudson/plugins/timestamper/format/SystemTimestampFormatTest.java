@@ -166,21 +166,31 @@ class SystemTimestampFormatTest {
     void testGetPlainTextUrl() {
         SystemTimestampFormat format =
                 new SystemTimestampFormat("'<b>'HH:mm:ss'</b> '", Optional.empty(), Locale.ENGLISH);
-        assertThat(format.getPlainTextUrl(), is("timestamps/?time=HH:mm:ss&appendLog&locale=en"));
+        assertThat(format.getPlainTextUrl(), is("timestamps/?time=HH%3Amm%3Ass&appendLog&locale=en"));
     }
 
     @Test
     void testGetPlainTextUrl_excessWhitespace() {
         SystemTimestampFormat format =
                 new SystemTimestampFormat(" ' <b> ' HH:mm:ss ' </b> ' ", Optional.empty(), Locale.ENGLISH);
-        assertThat(format.getPlainTextUrl(), is("timestamps/?time=HH:mm:ss&appendLog&locale=en"));
+        assertThat(format.getPlainTextUrl(), is("timestamps/?time=HH%3Amm%3Ass&appendLog&locale=en"));
     }
 
     @Test
     void testGetPlainTextUrl_withTimeZone() {
         SystemTimestampFormat format =
                 new SystemTimestampFormat("'<b>'HH:mm:ss'</b> '", Optional.of("GMT+1"), Locale.ENGLISH);
-        assertThat(format.getPlainTextUrl(), is("timestamps/?time=HH:mm:ss&timeZone=GMT+1&appendLog&locale=en"));
+        assertThat(format.getPlainTextUrl(), is("timestamps/?time=HH%3Amm%3Ass&timeZone=GMT%2B1&appendLog&locale=en"));
+    }
+
+    @Test
+    void testGetPlainTextUrl_usesLanguageTagForScriptAndExtensions() {
+        SystemTimestampFormat format =
+                new SystemTimestampFormat("EEEE, d MMMM", Optional.empty(), Locale.forLanguageTag("sr-Latn-RS"));
+        assertThat(format.getPlainTextUrl(), is("timestamps/?time=EEEE%2C+d+MMMM&appendLog&locale=sr-Latn-RS"));
+
+        format = new SystemTimestampFormat("HH:mm", Optional.empty(), Locale.forLanguageTag("en-US-u-nu-latn"));
+        assertThat(format.getPlainTextUrl(), is("timestamps/?time=HH%3Amm&appendLog&locale=en-US-u-nu-latn"));
     }
 
     @Test

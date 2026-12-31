@@ -80,13 +80,13 @@ class ElapsedTimestampFormatTest {
     @Test
     void testGetPlainTextUrl() {
         ElapsedTimestampFormat format = new ElapsedTimestampFormat("'<b>'HH:mm:ss.S'</b> '");
-        assertThat(format.getPlainTextUrl(), is("timestamps/?elapsed=HH:mm:ss.S&appendLog"));
+        assertThat(format.getPlainTextUrl(), is("timestamps/?elapsed=HH%3Amm%3Ass.S&appendLog"));
     }
 
     @Test
     void testGetPlainTextUrl_excessWhitespace() {
         ElapsedTimestampFormat format = new ElapsedTimestampFormat(" ' <b> ' HH:mm:ss.S ' </b> ' ");
-        assertThat(format.getPlainTextUrl(), is("timestamps/?elapsed=HH:mm:ss.S&appendLog"));
+        assertThat(format.getPlainTextUrl(), is("timestamps/?elapsed=HH%3Amm%3Ass.S&appendLog"));
     }
 
     @Test
