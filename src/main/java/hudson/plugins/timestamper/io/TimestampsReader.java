@@ -23,21 +23,19 @@
  */
 package hudson.plugins.timestamper.io;
 
-import com.google.common.io.ByteStreams;
 import edu.umd.cs.findbugs.annotations.CheckForNull;
 import hudson.model.Run;
 import hudson.plugins.timestamper.Timestamp;
-import java.io.BufferedInputStream;
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.ObjectOutputStream;
 import java.io.Serial;
 import java.io.Serializable;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.util.Optional;
-import org.apache.commons.io.input.CountingInputStream;
 
 /**
  * Read the time-stamps for a build from disk.
@@ -48,6 +46,8 @@ public class TimestampsReader implements Serializable, Closeable {
 
     @Serial
     private static final long serialVersionUID = 1L;
+
+    static final int BUFFER_SIZE = 8192;
 
     private final File timestampsFile;
 
@@ -62,7 +62,7 @@ public class TimestampsReader implements Serializable, Closeable {
     private final TimeShiftsReader timeShiftsReader;
 
     @CheckForNull
-    private transient InputStream inputStream;
+    private transient TimestampInputStream inputStream;
 
     /** Create a time-stamps reader for the given build. */
     public TimestampsReader(Run<?, ?> build) {
@@ -115,48 +115,62 @@ public class TimestampsReader implements Serializable, Closeable {
             if (!Files.isRegularFile(timestampsFile.toPath())) {
                 return Optional.empty();
             }
-            inputStream = Files.newInputStream(timestampsFile.toPath());
-            ByteStreams.skipFully(inputStream, filePointer);
-            inputStream = new BufferedInputStream(inputStream);
+            inputStream = new TimestampInputStream();
         }
-        Optional<Timestamp> timestamp = Optional.empty();
-        if (filePointer < Files.size(timestampsFile.toPath())) {
-            timestamp = Optional.of(readNext(inputStream));
+        try {
+            if (!inputStream.hasNext()) {
+                return Optional.empty();
+            }
+            long delta = Varint.read(inputStream);
+            millisSinceEpoch = timeShiftsReader.getTime(entry).orElse(millisSinceEpoch + delta);
+            elapsedMillis += delta;
+            filePointer = inputStream.position;
+            entry++;
+            return Optional.of(new Timestamp(elapsedMillis, millisSinceEpoch));
+        } catch (IOException e) {
+            // Retry a partial record from the last complete timestamp.
+            close();
+            throw e;
         }
-        return timestamp;
     }
 
-    /** Close this reader. */
+    /** Discard the read-ahead buffer. */
     @Override
     public void close() {
-        try {
-            if (inputStream != null) {
-                inputStream.close();
-            }
-        } catch (IOException e) {
-            // ignore
-        }
         inputStream = null;
     }
 
     /**
-     * Read the next time-stamp from the given input stream.
-     *
-     * @return the next time-stamp
+     * A console response can end before the annotator is serialized or reaches EOF.
+     * Keep only buffered bytes between lines and close the file on each refill.
      */
-    private Timestamp readNext(InputStream inputStream) throws IOException {
-        CountingInputStream countingInputStream = new CountingInputStream(inputStream);
-        long elapsedMillisDiff = Varint.read(countingInputStream);
+    private final class TimestampInputStream extends InputStream {
+        private final ByteBuffer buffer = ByteBuffer.allocate(BUFFER_SIZE).limit(0);
+        private long position = filePointer;
 
-        elapsedMillis += elapsedMillisDiff;
-        millisSinceEpoch = timeShiftsReader.getTime(entry).orElse(millisSinceEpoch + elapsedMillisDiff);
-        filePointer += countingInputStream.getCount();
-        entry++;
-        return new Timestamp(elapsedMillis, millisSinceEpoch);
-    }
+        boolean hasNext() throws IOException {
+            if (buffer.hasRemaining()) {
+                return true;
+            }
+            // The build may still be running, so EOF is temporary.
+            if (position >= Files.size(timestampsFile.toPath())) {
+                return false;
+            }
+            try (FileChannel channel = FileChannel.open(timestampsFile.toPath())) {
+                buffer.clear();
+                channel.read(buffer, position);
+                buffer.flip();
+            }
+            return buffer.hasRemaining();
+        }
 
-    private void writeObject(ObjectOutputStream out) throws IOException {
-        out.defaultWriteObject();
-        close();
+        @Override
+        public int read() throws IOException {
+            if (!hasNext()) {
+                return -1;
+            }
+            position++;
+            return Byte.toUnsignedInt(buffer.get());
+        }
     }
 }

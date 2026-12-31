@@ -25,15 +25,20 @@ package hudson.plugins.timestamper.io;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import hudson.model.Run;
 import hudson.plugins.timestamper.Timestamp;
+import java.io.EOFException;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
@@ -150,6 +155,52 @@ class TimestampsReaderTest {
         SerializationUtils.serialize(timestampsReader);
         assertThat(timestampsReader.read(), is(Optional.of(t(2, 2))));
         assertThat(timestampsReader.read(), is(Optional.of(t(3, 3))));
+    }
+
+    @Test
+    void noOpenFileBetweenReads() throws Exception {
+        Path descriptors = Path.of("/proc/self/fd");
+        assumeTrue(Files.isDirectory(descriptors));
+        writeTimestamps(List.of(1, 2));
+        Path file = TimestamperPaths.timestampsFile(build);
+        assertThat(timestampsReader.read(), is(Optional.of(t(1, 1))));
+        // A disconnected console client might never request the second line.
+        try (var entries = Files.newDirectoryStream(descriptors)) {
+            for (Path fd : entries) {
+                try {
+                    assertFalse(Files.isSameFile(fd, file), "Reader retained an open timestamp file");
+                } catch (NoSuchFileException ignored) {
+                    // Another thread closed an unrelated descriptor.
+                }
+            }
+        }
+        assertThat(timestampsReader.read(), is(Optional.of(t(3, 3))));
+    }
+
+    @Test
+    void readAcrossBufferBoundary() throws Exception {
+        // Leave one byte for the start of a two-byte varint in the first block.
+        int count = TimestampsReader.BUFFER_SIZE - 1;
+        try (var writer = new TimestampsWriter(build)) {
+            writer.write(0, count);
+            writer.write(300, 1);
+        }
+        timestampsReader.skip(count);
+        assertThat(timestampsReader.read(), is(Optional.of(t(300, 300))));
+        assertThat(timestampsReader.read(), is(Optional.empty()));
+    }
+
+    @Test
+    void resumeAfterIncompleteRecordIsAppended() throws Exception {
+        writeTimestamps(List.of(1));
+        assertThat(timestampsReader.read(), is(Optional.of(t(1, 1))));
+        assertThat(timestampsReader.read(), is(Optional.empty()));
+
+        Path file = TimestamperPaths.timestampsFile(build);
+        Files.write(file, new byte[] {(byte) 0x80}, StandardOpenOption.APPEND);
+        assertThrows(EOFException.class, timestampsReader::read);
+        Files.write(file, new byte[] {1}, StandardOpenOption.APPEND);
+        assertThat(timestampsReader.read(), is(Optional.of(t(129, 129))));
     }
 
     private void writeTimestamps(List<Integer> timestampData) throws Exception {
