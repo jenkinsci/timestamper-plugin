@@ -29,6 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import hudson.plugins.timestamper.format.ElapsedTimestampFormat;
 import hudson.plugins.timestamper.format.SystemTimestampFormat;
+import hudson.plugins.timestamper.format.TimestampFormat;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -258,6 +260,22 @@ class TimestampsActionQueryTest {
     void testCreate_changeCaseOfQueryParameterNames(String queryString, Object expectedResult) {
         queryString = changeCaseOfQueryParameterNames(queryString);
         testCreate(queryString, expectedResult);
+    }
+
+    static Stream<TimestampFormat> plainTextFormats() {
+        return Stream.of(
+                new ElapsedTimestampFormat("'#'HH:mm:ss"),
+                new SystemTimestampFormat("HH:mm:ss'%'", NO_TIMEZONE, Locale.GERMAN),
+                new SystemTimestampFormat("HH:mm:ss", Optional.of("Etc/GMT+5"), Locale.ENGLISH));
+    }
+
+    @ParameterizedTest
+    @MethodSource("plainTextFormats")
+    void plainTextLinkPreservesFormatAndLog(TimestampFormat format) {
+        format.validate();
+        URI link = URI.create(format.getPlainTextUrl());
+        TimestampsActionQuery query = TimestampsActionQuery.create(link.getRawQuery());
+        assertThat(query, is(new TimestampsActionQuery(0, NO_ENDLINE, List.of(format), true, false)));
     }
 
     @Test

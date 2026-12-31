@@ -25,6 +25,8 @@ package hudson.plugins.timestamper.format;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.plugins.timestamper.Timestamp;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.time.DurationFormatUtils;
@@ -76,7 +78,7 @@ public final class ElapsedTimestampFormat extends TimestampFormat {
         elapsedParamValue = FormatStringUtils.stripHtmlTags(elapsedParamValue);
         elapsedParamValue = FormatStringUtils.trim(elapsedParamValue);
 
-        return "timestamps/?elapsed=" + elapsedParamValue + "&appendLog";
+        return "timestamps/?elapsed=" + URLEncoder.encode(elapsedParamValue, StandardCharsets.UTF_8) + "&appendLog";
     }
 
     /** {@inheritDoc} */
