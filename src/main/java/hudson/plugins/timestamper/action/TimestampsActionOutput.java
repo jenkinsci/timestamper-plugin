@@ -111,19 +111,16 @@ public class TimestampsActionOutput {
             public int read(@NonNull char[] cbuf, int off, int len) throws IOException {
                 if (!started) {
                     timestampLogFileLineAccessor = new TimestampLogFileLineAccessor(build);
-                    linesRead = readToStartLine(query);
                     endLine = resolveEndLine(query);
+                    linesRead = readToStartLine(query);
                     started = true;
                 }
-                while (buffer.length() < len) {
+                while (buffer.length() < len && (endLine.isEmpty() || linesRead < endLine.get())) {
                     Optional<String> nextLine = readNextLine(query);
                     if (nextLine.isEmpty()) {
                         break;
                     }
                     linesRead++;
-                    if (endLine.isPresent() && linesRead > endLine.get()) {
-                        break;
-                    }
                     buffer.append(nextLine.get());
                     buffer.append("\n");
                 }
@@ -136,6 +133,9 @@ public class TimestampsActionOutput {
                 int linesToSkip = Math.max(query.startLine - 1, 0);
                 if (query.startLine < 0) {
                     linesToSkip = Math.max(timestampLogFileLineAccessor.getLineCount() + query.startLine, 0);
+                }
+                if (endLine.isPresent() && linesToSkip >= endLine.get()) {
+                    return linesToSkip; // The requested range is empty.
                 }
 
                 for (int line = 0; line < linesToSkip; line++) {
