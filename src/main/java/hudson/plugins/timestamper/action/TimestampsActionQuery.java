@@ -30,6 +30,7 @@ import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IllformedLocaleException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -67,7 +68,7 @@ public final class TimestampsActionQuery {
                 // '+' was replaced with ' ' by URL decoding, so put it back.
                 timeZoneId = Optional.of(parameter.value.replace("GMT ", "GMT+"));
             } else if (parameter.name.equalsIgnoreCase("locale")) {
-                locale = LocaleUtils.toLocale(parameter.value);
+                locale = parseLocale(parameter.value);
             }
         }
 
@@ -96,6 +97,18 @@ public final class TimestampsActionQuery {
         }
 
         return new TimestampsActionQuery(startLine, endLine, timestampFormats, appendLogLine, currentTime);
+    }
+
+    private static Locale parseLocale(String value) {
+        if (value.contains("-")) {
+            try {
+                // Unlike Locale.forLanguageTag, the builder does not silently discard invalid suffixes.
+                return new Locale.Builder().setLanguageTag(value).build();
+            } catch (IllformedLocaleException ignored) {
+                // Commons Lang also accepts legacy variants that are not valid BCP 47 tags.
+            }
+        }
+        return LocaleUtils.toLocale(value);
     }
 
     private static List<QueryParameter> readQueryString(String query) {

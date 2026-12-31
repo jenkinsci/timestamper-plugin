@@ -184,6 +184,16 @@ class SystemTimestampFormatTest {
     }
 
     @Test
+    void testGetPlainTextUrl_usesLanguageTagForScriptAndExtensions() {
+        SystemTimestampFormat format =
+                new SystemTimestampFormat("EEEE, d MMMM", Optional.empty(), Locale.forLanguageTag("sr-Latn-RS"));
+        assertThat(format.getPlainTextUrl(), is("timestamps/?time=EEEE%2C+d+MMMM&appendLog&locale=sr-Latn-RS"));
+
+        format = new SystemTimestampFormat("HH:mm", Optional.empty(), Locale.forLanguageTag("en-US-u-nu-latn"));
+        assertThat(format.getPlainTextUrl(), is("timestamps/?time=HH%3Amm&appendLog&locale=en-US-u-nu-latn"));
+    }
+
+    @Test
     void testEqualsAndHashCode() {
         EqualsVerifier.forClass(SystemTimestampFormat.class)
                 .suppress(Warning.NULL_FIELDS)

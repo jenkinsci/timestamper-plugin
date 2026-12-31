@@ -99,6 +99,11 @@ public final class SystemTimestampFormat extends TimestampFormat {
         timeParamValue = FormatStringUtils.stripHtmlTags(timeParamValue);
         timeParamValue = FormatStringUtils.trim(timeParamValue);
 
+        // Commons Lang reads scripts and extensions in Locale.toString() as variants.
+        Locale locale = format.getLocale();
+        String localeValue =
+                locale.hasExtensions() || !locale.getScript().isEmpty() ? locale.toLanguageTag() : locale.toString();
+
         return "timestamps/?time="
                 + URLEncoder.encode(timeParamValue, StandardCharsets.UTF_8)
                 + timeZoneId
@@ -106,7 +111,7 @@ public final class SystemTimestampFormat extends TimestampFormat {
                         .orElse("")
                 + "&appendLog"
                 + "&locale="
-                + URLEncoder.encode(format.getLocale().toString(), StandardCharsets.UTF_8);
+                + URLEncoder.encode(localeValue, StandardCharsets.UTF_8);
     }
 
     /** {@inheritDoc} */

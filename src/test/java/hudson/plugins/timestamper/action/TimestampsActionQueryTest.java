@@ -141,6 +141,17 @@ class TimestampsActionQueryTest {
                     false)
         });
 
+        testCases.add(new Object[] {
+            "time=EEEE&locale=fr_CA",
+            new TimestampsActionQuery(
+                    0,
+                    NO_ENDLINE,
+                    List.of(new SystemTimestampFormat("EEEE", NO_TIMEZONE, Locale.CANADA_FRENCH)),
+                    false,
+                    false)
+        });
+        testCases.add(new Object[] {"time=EEEE&locale=en-US-", IllegalArgumentException.class});
+
         // Elapsed format
         testCases.add(new Object[] {
             "elapsed=s.SSS",
@@ -266,7 +277,11 @@ class TimestampsActionQueryTest {
         return Stream.of(
                 new ElapsedTimestampFormat("'#'HH:mm:ss"),
                 new SystemTimestampFormat("HH:mm:ss'%'", NO_TIMEZONE, Locale.GERMAN),
-                new SystemTimestampFormat("HH:mm:ss", Optional.of("Etc/GMT+5"), Locale.ENGLISH));
+                new SystemTimestampFormat("HH:mm:ss", Optional.of("Etc/GMT+5"), Locale.ENGLISH),
+                new SystemTimestampFormat("EEEE, d MMMM", NO_TIMEZONE, Locale.forLanguageTag("sr-Latn-RS")),
+                new SystemTimestampFormat("HH:mm", NO_TIMEZONE, Locale.forLanguageTag("en-US-u-nu-latn")),
+                new SystemTimestampFormat("EEEE", NO_TIMEZONE, Locale.ROOT),
+                new SystemTimestampFormat("EEEE", NO_TIMEZONE, Locale.of("no", "NO", "NY")));
     }
 
     @ParameterizedTest
