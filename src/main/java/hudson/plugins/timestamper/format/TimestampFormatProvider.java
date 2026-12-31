@@ -45,7 +45,11 @@ public class TimestampFormatProvider {
             return EmptyTimestampFormat.INSTANCE;
         }
         return TimestampFormatProvider.get(
-                config.getSystemTimeFormat(), config.getElapsedTimeFormat(), request, Locale.getDefault());
+                config.getSystemTimeFormat(),
+                config.getElapsedTimeFormat(),
+                request,
+                Locale.getDefault(),
+                config.getUseBrowserTimeZoneByDefault());
     };
 
     /**
@@ -58,7 +62,11 @@ public class TimestampFormatProvider {
     }
 
     static TimestampFormat get(
-            String systemTimeFormat, String elapsedTimeFormat, StaplerRequest2 request, Locale locale) {
+            String systemTimeFormat,
+            String elapsedTimeFormat,
+            StaplerRequest2 request,
+            Locale locale,
+            boolean useBrowserTimeZoneByDefault) {
 
         String mode = null;
         Boolean local = null;
@@ -79,6 +87,11 @@ public class TimestampFormatProvider {
                     offset = cookie.getValue();
                 }
             }
+        }
+
+        // The browser sends its offset before the console sidebar initializes the preference cookies.
+        if (local == null && offset != null) {
+            local = "local".equalsIgnoreCase(mode) || (mode == null && useBrowserTimeZoneByDefault);
         }
 
         if ("elapsed".equalsIgnoreCase(mode)) {

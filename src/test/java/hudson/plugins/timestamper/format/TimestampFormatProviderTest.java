@@ -35,6 +35,7 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.kohsuke.stapler.StaplerRequest2;
@@ -57,6 +58,11 @@ class TimestampFormatProviderTest {
     /** @return parameterised test data */
     static Stream<Object[]> data() {
         return Stream.of(
+                // A new browser has reported the offset but has no preference yet.
+                new Object[] {request("jenkins-timestamper-offset=" + ONE_HOUR), system("GMT-1")},
+                new Object[] {
+                    request("jenkins-timestamper-local=false", "jenkins-timestamper-offset=" + ONE_HOUR), system()
+                },
                 // system
                 new Object[] {request("jenkins-timestamper=system"), system()},
                 // local (system with browser time zone)
@@ -116,11 +122,30 @@ class TimestampFormatProviderTest {
         return EmptyTimestampFormat.INSTANCE;
     }
 
+    @Test
+    void controllerDefaultStillAllowsBrowserTime() {
+        String offset = "jenkins-timestamper-offset=" + ONE_HOUR;
+        assertThat(
+                TimestampFormatProvider.get(
+                        SYSTEM_TIME_FORMAT, ELAPSED_TIME_FORMAT, request(offset), Locale.ENGLISH, false),
+                is(system()));
+        for (String preference : new String[] {"jenkins-timestamper-local=true", "jenkins-timestamper=local"}) {
+            assertThat(
+                    TimestampFormatProvider.get(
+                            SYSTEM_TIME_FORMAT,
+                            ELAPSED_TIME_FORMAT,
+                            request(offset, preference),
+                            Locale.ENGLISH,
+                            false),
+                    is(system("GMT-1")));
+        }
+    }
+
     @ParameterizedTest
     @MethodSource("data")
     void testGet(StaplerRequest2 request, TimestampFormat expectedTimestampFormat) {
         assertThat(
-                TimestampFormatProvider.get(SYSTEM_TIME_FORMAT, ELAPSED_TIME_FORMAT, request, Locale.ENGLISH),
+                TimestampFormatProvider.get(SYSTEM_TIME_FORMAT, ELAPSED_TIME_FORMAT, request, Locale.ENGLISH, true),
                 is(expectedTimestampFormat));
     }
 }

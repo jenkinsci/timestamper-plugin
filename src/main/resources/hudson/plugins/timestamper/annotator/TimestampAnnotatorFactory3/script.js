@@ -48,11 +48,11 @@ function init() {
         // Renew the cookie.
         setCookie('', mode);
     } else {
-        // Initialize the cookie, defaulting to clock time in the browser's timezone.
-        // This also handles migrating from 'local' mode (deprecated) to the 'local' option.
+        // Preserve a saved choice, including the deprecated 'local' mode.
+        var local = getCookie('local') || (mode === 'local' ? 'true' : options.local.dataset.default);
         mode = 'system';
         setCookie('', mode);
-        setCookie('local', 'true');
+        setCookie('local', local);
     }
     modes[mode].checked = true;
 

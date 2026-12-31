@@ -126,6 +126,20 @@ class TimestamperConfigTest {
     }
 
     @Test
+    void browserTimeZoneDefaultInConsoleSettings(JenkinsRule r) throws Exception {
+        TimestamperConfig config = TimestamperConfig.get();
+        String path = "hudson.plugins.timestamper.annotator.TimestampAnnotatorFactory3/usersettings";
+        try (var client = r.createWebClient().withJavaScriptEnabled(false)) {
+            for (boolean enabled : new boolean[] {true, false}) {
+                config.setUseBrowserTimeZoneByDefault(enabled);
+                assertThat(fromXml(toXml(config)).getUseBrowserTimeZoneByDefault(), is(enabled));
+                var checkbox = client.goTo(path).getElementById("timestamper-localTime");
+                assertThat(checkbox.getAttribute("data-default"), is(Boolean.toString(enabled)));
+            }
+        }
+    }
+
+    @Test
     void testToXmlDefault(JenkinsRule r) {
         TimestamperConfig config = TimestamperConfig.get();
         assertThat(toXml(config), is(defaultXml()));
@@ -148,6 +162,7 @@ class TimestamperConfigTest {
     @Test
     void testFromXmlDefault(JenkinsRule r) {
         TimestamperConfig config = fromXml(defaultXml());
+        assertThat(config.getUseBrowserTimeZoneByDefault(), is(true));
         TimestamperConfig defaultConfig = TimestamperConfig.get();
         assertThat(
                 Arrays.asList(config.getSystemTimeFormat(), config.getElapsedTimeFormat()),

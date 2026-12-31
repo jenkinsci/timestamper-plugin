@@ -8,7 +8,7 @@
             </label>
         </div>
         <div class="jenkins-checkbox jenkins-!-margin-left-2">
-            <input type="checkbox" id="timestamper-localTime" />
+            <input type="checkbox" id="timestamper-localTime" data-default="${it.useBrowserTimeZoneByDefault}" />
             <label for="timestamper-localTime">
                 ${%Use browser timezone}
             </label>

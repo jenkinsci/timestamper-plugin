@@ -1,3 +1,4 @@
 allPipelines: true
 elapsedTimeFormat: "'<b>'HH:mm:ss.SSS'</b> '"
 systemTimeFormat: "'<b>'yyyy-MM-dd HH:mm:ss.SSS'</b> '"
+useBrowserTimeZoneByDefault: false
