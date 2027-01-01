@@ -183,7 +183,10 @@ var offset = getCookie('offset');
 var newOffset = (new Date().getTimezoneOffset() * 60 * 1000).toString();
 if (newOffset !== offset) {
     setCookie('offset', newOffset);
-    document.location.reload();
+    // Reload only if the browser stored the offset, or the page could keep reloading.
+    if (getCookie('offset') === newOffset) {
+        document.location.reload();
+    }
 }
 
 // Run on page load

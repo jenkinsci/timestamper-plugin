@@ -88,12 +88,11 @@ public class TimestampFormatProvider {
         } else {
             // "system", no mode cookie, or unrecognised mode cookie
             Optional<String> timeZoneId = Optional.empty();
-            if (local != null && local) {
+            if (Boolean.TRUE.equals(local) && offset != null) {
                 try {
-                    String localTimeZoneId = convertOffsetToTimeZoneId(offset);
-                    timeZoneId = Optional.of(localTimeZoneId);
+                    timeZoneId = Optional.of(convertOffsetToTimeZoneId(offset));
                 } catch (NumberFormatException e) {
-                    return EmptyTimestampFormat.INSTANCE;
+                    // An unreadable offset should use the controller clock, just like a missing one.
                 }
             }
             return new SystemTimestampFormat(systemTimeFormat, timeZoneId, locale);
