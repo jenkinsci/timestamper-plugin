@@ -29,6 +29,7 @@ import hudson.model.Run;
 import hudson.plugins.timestamper.Timestamp;
 import hudson.plugins.timestamper.accessor.TimestampLogFileLine;
 import hudson.plugins.timestamper.accessor.TimestampLogFileLineAccessor;
+import hudson.plugins.timestamper.action.TimestampsActionQuery.Delta;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Reader;
@@ -60,6 +61,7 @@ import org.apache.commons.lang3.time.DurationFormatUtils;
  *       TimeZone} ID format.
  *   <li>"elapsed": Display the elapsed time since the start of the build. Accepts the {@link
  *       DurationFormatUtils} format.
+ *   <li>"delta": Use the interval to the next or previous line for elapsed time and precision.
  *   <li>"appendLog": Display the console log line after the time-stamp.
  *   <li>"startLine": Display the time-stamps starting from a certain line. Accepts a positive
  *       integer to start at that line, or a negative integer to start that many lines back from the
@@ -106,6 +108,8 @@ public class TimestampsActionOutput {
             Optional<Integer> endLine = Optional.empty();
             boolean started;
             TimestampLogFileLineAccessor timestampLogFileLineAccessor;
+            Optional<Timestamp> previous = Optional.empty();
+            TimestampLogFileLine pending;
 
             @Override
             public int read(@NonNull char[] cbuf, int off, int len) throws IOException {
@@ -115,15 +119,12 @@ public class TimestampsActionOutput {
                     endLine = resolveEndLine(query);
                     started = true;
                 }
-                while (buffer.length() < len) {
+                while (buffer.length() < len && (endLine.isEmpty() || linesRead < endLine.get())) {
                     Optional<String> nextLine = readNextLine(query);
                     if (nextLine.isEmpty()) {
                         break;
                     }
                     linesRead++;
-                    if (endLine.isPresent() && linesRead > endLine.get()) {
-                        break;
-                    }
                     buffer.append(nextLine.get());
                     buffer.append("\n");
                 }
@@ -153,9 +154,27 @@ public class TimestampsActionOutput {
 
             private Optional<String> readNextLine(TimestampsActionQuery query) throws IOException {
 
-                TimestampLogFileLine timestampLogFileLine = timestampLogFileLineAccessor.readLine();
-                Optional<Timestamp> timestamp = timestampLogFileLine.getTimestamp();
-                Optional<String> logFileLine = timestampLogFileLine.getLogFileLine();
+                TimestampLogFileLine line = pending != null ? pending : timestampLogFileLineAccessor.readLine();
+                pending = null;
+                Optional<Timestamp> timestamp = line.getTimestamp();
+                Optional<String> logFileLine = line.getLogFileLine();
+                if (timestamp.isEmpty() && logFileLine.isEmpty()) {
+                    return Optional.empty();
+                }
+
+                if (query.delta == Delta.PREVIOUS) {
+                    Optional<Timestamp> current = timestamp;
+                    timestamp = current.map(t -> new Timestamp(interval(previous.orElse(t), t), t.millisSinceEpoch));
+                    previous = current;
+                } else if (query.delta == Delta.NEXT && timestamp.isPresent()) {
+                    Timestamp current = timestamp.get();
+                    Timestamp next = current;
+                    if (endLine.isEmpty() || linesRead + 1 < endLine.get()) {
+                        pending = timestampLogFileLineAccessor.readLine();
+                        next = pending.getTimestamp().orElse(current);
+                    }
+                    timestamp = Optional.of(new Timestamp(interval(current, next), current.millisSinceEpoch));
+                }
 
                 String result = "";
                 if (timestamp.isPresent()) {
@@ -172,9 +191,6 @@ public class TimestampsActionOutput {
                     }
                 }
 
-                if (timestamp.isEmpty() && logFileLine.isEmpty()) {
-                    return Optional.empty();
-                }
                 return Optional.of(result);
             }
 
@@ -187,6 +203,12 @@ public class TimestampsActionOutput {
         };
 
         return new BufferedReader(reader);
+    }
+
+    private static long interval(Timestamp from, Timestamp to) {
+        return from.elapsedMillisKnown && to.elapsedMillisKnown
+                ? to.elapsedMillis - from.elapsedMillis
+                : to.millisSinceEpoch - from.millisSinceEpoch;
     }
 
     private TimestampsActionOutput() {}

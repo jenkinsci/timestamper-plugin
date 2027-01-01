@@ -81,6 +81,8 @@ For example:
 `/timestamps/?time=HH:mm:ss&appendLog`:: Display the system clock time and append the line from the log.
 `/timestamps/?elapsed=HH:mm:ss.S&appendLog`:: Display the elapsed time and append the line from the log.
 `/timestamps/?time=HH:mm:ss&elapsed=HH:mm:ss.S`:: Display both the system clock time and the elapsed time.
+`/timestamps/?delta=next&appendLog`:: Display the seconds until the next line beside each log message.
+`/timestamps/?time=HH:mm:ss&elapsed=s.SSS&delta=previous`:: Display the clock time and seconds since the preceding line.
 `/timestamps/?currentTime&time=HH:mm:ss`:: Display the current time on the Jenkins controller.
 
 Supported query parameters:
@@ -90,6 +92,14 @@ Supported query parameters:
 NOTE: The time zone and locale of the Jenkins controller will be used, unless they are configured with the `timeZone` and `locale` query parameters.
 `elapsed`:: Display the elapsed time since the start of the build. Accepts the https://commons.apache.org/proper/commons-lang/apidocs/org/apache/commons/lang3/time/DurationFormatUtils.html[Commons Lang `DurationFormatUtils`] format.
 `precision`:: Display the elapsed time in seconds, with a certain number of places after the decimal point. Accepts a number of decimal places or values such as `seconds` and `milliseconds`.
+`delta`:: Measure the interval between adjacent log lines for `elapsed`, `precision`, and the default seconds output.
+Use `delta=next` to show the interval on the line that starts it or `delta=previous` to show it on the line that ends it.
+The `time` column still shows each line's own clock time.
++
+Only lines inside the requested range are compared.
+A timestamped line shows zero if its neighbor is missing, has no timestamp, or the clock went backwards.
+Lines without timestamps keep their log text when `appendLog` is set.
+This option cannot be combined with `currentTime`.
 `appendLog`:: Display the console log line after the timestamp.
 `startLine`:: Display the timestamps starting from a certain line. Accepts a positive integer to start at that line, or a negative integer to start that many lines back from the end.
 `endLine`:: Display the timestamps ending at a certain line. Accepts a positive integer to finish at that line, or a negative integer to finish that many lines back from the end.
