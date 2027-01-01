@@ -45,6 +45,12 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
  */
 public final class TimestampsActionQuery {
 
+    enum Delta {
+        NONE,
+        PREVIOUS,
+        NEXT
+    }
+
     /**
      * Create a new {@link TimestampsActionQuery}.
      *
@@ -57,6 +63,7 @@ public final class TimestampsActionQuery {
         List<Function<Timestamp, String>> timestampFormats = new ArrayList<>();
         boolean appendLogLine = false;
         boolean currentTime = false;
+        Delta delta = Delta.NONE;
 
         List<QueryParameter> queryParameters = readQueryString(query);
 
@@ -79,6 +86,12 @@ public final class TimestampsActionQuery {
             } else if (parameter.name.equalsIgnoreCase("precision")) {
                 int precision = readPrecision(parameter.value);
                 timestampFormats.add(new PrecisionTimestampFormat(precision));
+            } else if (parameter.name.equalsIgnoreCase("delta")) {
+                delta = switch (parameter.value.toLowerCase(Locale.ROOT)) {
+                    case "previous" -> Delta.PREVIOUS;
+                    case "next" -> Delta.NEXT;
+                    default -> throw new IllegalArgumentException("Expected delta=previous or delta=next");
+                };
             } else if (parameter.name.equalsIgnoreCase("appendLog")) {
                 appendLogLine = parameter.value.isEmpty() || Boolean.parseBoolean(parameter.value);
             } else if (parameter.name.equalsIgnoreCase("currentTime")) {
@@ -95,7 +108,10 @@ public final class TimestampsActionQuery {
             timestampFormats.add(new PrecisionTimestampFormat(3));
         }
 
-        return new TimestampsActionQuery(startLine, endLine, timestampFormats, appendLogLine, currentTime);
+        if (currentTime && delta != Delta.NONE) {
+            throw new IllegalArgumentException("delta requires log lines and cannot be used with currentTime");
+        }
+        return new TimestampsActionQuery(startLine, endLine, timestampFormats, appendLogLine, currentTime, delta);
     }
 
     private static List<QueryParameter> readQueryString(String query) {
@@ -167,23 +183,36 @@ public final class TimestampsActionQuery {
 
     final boolean currentTime;
 
+    final Delta delta;
+
     TimestampsActionQuery(
             int startLine,
             Optional<Integer> endLine,
             List<? extends Function<Timestamp, String>> timestampFormats,
             boolean appendLogLine,
             boolean currentTime) {
+        this(startLine, endLine, timestampFormats, appendLogLine, currentTime, Delta.NONE);
+    }
+
+    private TimestampsActionQuery(
+            int startLine,
+            Optional<Integer> endLine,
+            List<? extends Function<Timestamp, String>> timestampFormats,
+            boolean appendLogLine,
+            boolean currentTime,
+            Delta delta) {
         this.startLine = startLine;
         this.endLine = Objects.requireNonNull(endLine);
         this.timestampFormats = Collections.unmodifiableList(new ArrayList<>(timestampFormats));
         this.appendLogLine = appendLogLine;
         this.currentTime = currentTime;
+        this.delta = delta;
     }
 
     /** {@inheritDoc} */
     @Override
     public int hashCode() {
-        return Objects.hash(startLine, endLine, timestampFormats, appendLogLine, currentTime);
+        return Objects.hash(startLine, endLine, timestampFormats, appendLogLine, currentTime, delta);
     }
 
     /** {@inheritDoc} */
@@ -194,7 +223,8 @@ public final class TimestampsActionQuery {
                     && endLine.equals(other.endLine)
                     && timestampFormats.equals(other.timestampFormats)
                     && appendLogLine == other.appendLogLine
-                    && currentTime == other.currentTime;
+                    && currentTime == other.currentTime
+                    && delta == other.delta;
         }
         return false;
     }
@@ -208,6 +238,7 @@ public final class TimestampsActionQuery {
                 .append("timestampFormats", timestampFormats)
                 .append("appendLogLine", appendLogLine)
                 .append("currentTime", currentTime)
+                .append("delta", delta)
                 .toString();
     }
 }
