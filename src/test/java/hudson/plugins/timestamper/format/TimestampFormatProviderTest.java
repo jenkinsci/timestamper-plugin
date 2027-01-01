@@ -59,6 +59,10 @@ class TimestampFormatProviderTest {
         return Stream.of(
                 // system
                 new Object[] {request("jenkins-timestamper=system"), system()},
+                // Keep the controller clock visible if the browser did not supply a usable offset.
+                new Object[] {request("jenkins-timestamper-local=true"), system()},
+                new Object[] {request("jenkins-timestamper-local=true", "jenkins-timestamper-offset="), system()},
+                new Object[] {request("jenkins-timestamper-local=true", "jenkins-timestamper-offset=invalid"), system()},
                 // local (system with browser time zone)
                 new Object[] {request("jenkins-timestamper-local=true", "jenkins-timestamper-offset=0"), system("GMT")},
                 new Object[] {
